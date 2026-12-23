@@ -27,7 +27,8 @@
   },
   "files": [
     "src",
-    "commands"
+    "commands",
+    "skills"
   ],
   "engines": {
     "node": ">=22.19"

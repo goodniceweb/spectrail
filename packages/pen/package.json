@@ -26,7 +26,8 @@
     ".": "./src/index.mjs"
   },
   "files": [
-    "src"
+    "src",
+    "skills"
   ],
   "engines": {
     "node": ">=22.19"

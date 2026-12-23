@@ -19,7 +19,7 @@ export default defineConfig({ title: 'My specs', plugins: [reader()] });
 
 A plugin is a plain object with a `name`. The other fields are optional:
 `prepare`, `setup`, `load`, `pages`, `nav`, `sidebar`, `cards`, `checks`,
-`watch`, `publicDirs`, `styles`, `client`, `themeConfig`, `commands`, `api`, and `hooks`.
+`watch`, `publicDirs`, `styles`, `client`, `themeConfig`, `commands`, `api`, `hooks`, and `ai`.
 The comment at the top of `src/index.mjs` describes each field.
 
 The full guide is in the [repository README](https://github.com/goodniceweb/spectrail#readme).

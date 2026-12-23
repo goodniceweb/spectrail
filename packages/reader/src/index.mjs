@@ -5,6 +5,7 @@ import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { esc, scenKey, slugify } from '@spectrail/core';
+import { ai } from './ai.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const COMMENT_LINE = /^\s*<!--.*-->\s*$/;
@@ -29,6 +30,7 @@ export function reader(options = {}) {
 
   return {
     name: 'reader',
+    ai,
     styles: [join(HERE, 'reader.css')],
     client: join(HERE, 'client'),
 

@@ -30,7 +30,8 @@
   },
   "files": [
     "bin",
-    "index.mjs"
+    "index.mjs",
+    "skills"
   ],
   "engines": {
     "node": ">=22.19"

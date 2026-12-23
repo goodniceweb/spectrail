@@ -13,6 +13,7 @@ import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'no
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { esc, listFiles, matchesAny } from '@spectrail/core';
+import { vocabularyAi } from './ai.mjs';
 import { parseDictionary } from './dictionary.mjs';
 import { CODE_EXTS, PROSE_EXTS, makeMatcher, scanText } from './scan.mjs';
 
@@ -186,6 +187,7 @@ export function vocabulary(options = {}) {
 
   return {
     name: 'vocabulary',
+    ai: vocabularyAi(options.file || undefined),
     styles: [join(HERE, 'vocabulary.css')],
     client: join(HERE, 'client'),
 

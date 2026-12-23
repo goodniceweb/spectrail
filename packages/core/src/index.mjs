@@ -25,6 +25,12 @@
 //   commands: { name: { describe, run(ctx, args) -> exit code } }  extra CLI commands
 //   api: { name(ctx, params) -> JSON }   served at /__spectrail/api/<plugin>/<name>
 //                         under `spectrail dev` only; a static build has no server
+//   ai: { rules, guidance, skills, vars }   the instructions of the plugin for the AI.
+//                         `spectrail init` and `spectrail add` write them into the project.
+//     rules: { specs: [text] }     by OpenSpec artifact: proposal, specs, design, tasks
+//     guidance: { apply: [text] }  by OpenSpec operation: apply, archive
+//     skills: [dir]                absolute paths of skill folders, each with a SKILL.md
+//     vars: { NAME: 'value' }      `{{NAME}}` in a rule or a skill becomes the value
 //
 // Each build runs: refresh specs -> setup -> load -> cards -> pages -> nav -> sidebar.
 // The core watches openspec/ itself. A plugin adds other folders with watch().

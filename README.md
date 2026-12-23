@@ -177,6 +177,7 @@ The full list is in `packages/core/src/index.mjs`. In short:
 - `themeConfig`: JSON for the browser code, at `useData().theme.spectrail[<plugin>]`.
 - `commands`: extra CLI commands, for example `install-idea-command`.
 - `api`: functions that the page calls at `/__spectrail/api/<plugin>/<name>`, under `spectrail dev` only.
+- `ai`: rules and skills for the AI of the user.
 - `hooks`: functions that other plugins call. For example, the reader calls
   `reader:requirement` and `reader:hideLine`, and the pen plugin answers them.
 

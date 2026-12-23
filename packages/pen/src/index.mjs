@@ -10,6 +10,7 @@
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { esc, matchesAny } from '@spectrail/core';
+import { penAi } from './ai.mjs';
 import { exportScreens, PenUnavailableError, readManifest, staleFiles } from './export.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -222,6 +223,7 @@ export function pen(options = {}) {
 
   return {
     name: 'pen',
+    ai: penAi(options.designDir || undefined),
     styles: [join(HERE, 'pen.css')],
 
     prepare(ctx, { force }) {
