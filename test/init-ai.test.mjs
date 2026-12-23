@@ -146,6 +146,16 @@ test('the examples of spectrail-vocabulary give the bans that the text promises'
   ]);
 });
 
+test('no dictionary: the page has the sentence for the AI, and the skill knows it', () => {
+  const root = join(ROOT, 'no-such-folder');
+  const plugin = vocabulary();
+  const ctx = { root, config: { openspecDir: join(root, 'openspec') }, data: { vocabulary: { dict: null } } };
+  const [{ content }] = plugin.pages(ctx);
+  assert.match(content, /No dictionary at `openspec\/dictionary\.md` yet\.\n\nAsk your AI: "Start our dictionary with Spectrail"\n/);
+  assert.doesNotMatch(content, /option/);
+  assert.match(skillText('spectrail-vocabulary'), /^description: .*wants to start .*dictionary/m);
+});
+
 test('npm pack puts each skill in its package', { timeout: 120_000 }, async () => {
   await Promise.all(Object.entries(SKILLS).map(async ([name, pkg]) => {
     const { stdout } = await run('npm', ['pack', '--dry-run', '--json'], { cwd: join(ROOT, 'packages', pkg) });

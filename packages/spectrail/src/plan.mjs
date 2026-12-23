@@ -162,6 +162,9 @@ function moduleNotes(found, modules) {
     notes.push('Designs next to specs without Readable specs shows only its gallery and the lists of what is missing. '
       + 'To see a screen beside its requirement, add Readable specs too.');
   }
+  if (pen && !found.pen.files.length) {
+    notes.push(`Designs next to specs: there are no .pen files yet. Save your designs in \`${pen.ai.vars.DESIGN_DIR}/\`.`);
+  }
   if (pen && !pen.on && found.pen.otherDirs.length) {
     notes.push(`Designs next to specs uses the folder with the most .pen files: ${found.pen.dir}. `
       + `Other folders have some too: ${found.pen.otherDirs.join(', ')}. You can change designDir in the config.`);

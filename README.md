@@ -39,7 +39,10 @@ lists `@pen.dev/cli` as an optional peer dependency.
 
 ## Set up by hand
 
-1. Install: `npm i -D spectrail @fission-ai/openspec`. For screens, also install `@pen.dev/cli`.
+This way gives you the pages, but not the instructions for your AI. `npx spectrail init` gives both.
+
+1. Install: `npm i -D spectrail @fission-ai/openspec`. For screens, also install `@pen.dev/cli`
+   ([if it fails at `sharp`](docs/quick-start.md#if-the-install-fails-at-sharp)).
 2. Add `.spectrail/` to `.gitignore`.
 3. Create `spectrail.config.mjs` in the project root:
 
@@ -108,7 +111,7 @@ into the env of the pen process.
 
 Without a key, `dev`, `build` and `check` still work: you get a warning with the
 steps to get one, and the screens of the earlier export stay. With `strict: true`,
-they fail.
+`build` and `check` fail; `dev` prints the error and continues.
 
 ## Board and ideas (kanban plugin)
 

@@ -25,6 +25,9 @@ const MARK = 'SCREENS_JSON:';
 
 const log = logger('pen');
 
+/** Where to read what to do when the install of the pen CLI fails. */
+export const INSTALL_HELP = 'https://github.com/goodniceweb/spectrail/blob/main/docs/quick-start.md#if-the-install-fails-at-sharp';
+
 // The export cannot run here: there is no pen CLI, or it has no valid login.
 export class PenUnavailableError extends Error {}
 
@@ -265,7 +268,7 @@ function exportInto({ bin, designDir, env, rule, file, tmpDir, finalDir }) {
 function startPen(root, cli, dirs, needed) {
   const bin = penBin(root, cli, dirs);
   if (needed && !bin) {
-    throw new PenUnavailableError('The pen CLI is not installed. Run: npm i -D @pen.dev/cli');
+    throw new PenUnavailableError(`The pen CLI is not installed. Run: npm i -D @pen.dev/cli (if it fails at \`sharp\`: ${INSTALL_HELP})`);
   }
   const env = penEnv();
   const loggedIn = needed ? checkAuth(bin, env) : true;

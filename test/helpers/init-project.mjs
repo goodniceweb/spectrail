@@ -78,14 +78,15 @@ export function openspecInit(cwd, args) {
 
 /** A fake `exec` that records the calls. `init` takes the place of `openspec init`,
  * and can give the result of a command that failed.
- * @param {{ fail?: (command: string, args: string[]) => boolean, init?: (cwd: string, args: string[]) => any }} [options] */
-export function fakeExec({ fail = () => false, init = openspecInit } = {}) {
+ * @param {{ fail?: (command: string, args: string[]) => boolean, output?: string,
+ *   init?: (cwd: string, args: string[]) => any }} [options] `output`: what a failed command prints */
+export function fakeExec({ fail = () => false, output = 'some output', init = openspecInit } = {}) {
   /** @type {{ command: string, args: string[], options: any }[]} */
   const calls = [];
   const exec = async (command, args, options) => {
     if (command === 'openspec') return NO_COMMAND;
     calls.push({ command, args, options });
-    if (fail(command, args)) return { code: 1, stdout: 'some output', stderr: 'npm error E404' };
+    if (fail(command, args)) return { code: 1, stdout: output, stderr: 'npm error E404' };
     if (args.includes('init')) {
       const result = await init(options.cwd, args);
       if (result) return result;

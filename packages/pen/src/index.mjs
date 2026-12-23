@@ -11,7 +11,7 @@ import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { esc, matchesAny } from '@spectrail/core';
 import { penAi } from './ai.mjs';
-import { exportScreens, PenUnavailableError, readManifest, staleFiles } from './export.mjs';
+import { exportScreens, INSTALL_HELP, PenUnavailableError, readManifest, staleFiles } from './export.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const SCREEN_COMMENT = /^\s*<!--\s*screen:\s*(\S+)\s*-->\s*$/;
@@ -314,7 +314,7 @@ export function pen(options = {}) {
       if (d.notExported) {
         out.push({
           level: 'warning',
-          message: `screens are not exported yet (refs: ${d.pending.size}). Set PEN_CLI_KEY (see pen.dev, Developer Keys) and install the pen CLI (npm i -D @pen.dev/cli), then run \`spectrail prepare\``,
+          message: `screens are not exported yet (refs: ${d.pending.size}). Set PEN_CLI_KEY (see pen.dev, Developer Keys) and install the pen CLI (npm i -D @pen.dev/cli; if it fails at \`sharp\`: ${INSTALL_HELP}), then run \`spectrail prepare\``,
         });
       } else if (d.manifest.screens.length === 0) {
         out.push({ level: 'warning', message: 'no screens are exported' });

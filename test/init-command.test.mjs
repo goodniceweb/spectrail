@@ -133,6 +133,25 @@ test('the install fails: exit 1, the message has the full command; the next run 
   assert.ok(existsSync(join(root, 'spectrail.config.mjs')));
 });
 
+test('sharp: the install does not use a libvips of the computer, unless the user wants that', async (t) => {
+  const env = async (modules, files = {}, own = {}) => (await run(t, folder(t, files), ['--modules', modules, ...YES], { env: own })).calls[0].options.env ?? {};
+  const wanted = { SHARP_IGNORE_GLOBAL_LIBVIPS: '1' };
+  assert.deepEqual(await env('pen'), wanted);
+  assert.deepEqual(await env('reader', { 'package.json': '{"devDependencies":{"@pen.dev/cli":"^0.3.0"}}' }), wanted);
+  assert.deepEqual(await env('reader'), {});
+  assert.deepEqual(await env('pen', {}, { SHARP_FORCE_GLOBAL_LIBVIPS: '1' }), {});
+  assert.deepEqual(await env('pen', {}, { SHARP_FORCE_GLOBAL_LIBVIPS: '' }), wanted);
+});
+
+test('an install that fails at sharp: the message names the variable, with no shell syntax', async (t) => {
+  const text = async (output) => (await run(t, folder(t), ['--modules', 'reader', ...YES], { exec: fakeExec({ fail: () => true, output }) })).text;
+  const failed = await text('npm error sharp: Attempting to build from source via node-gyp');
+  assert.match(failed, /set the environment variable `SHARP_IGNORE_GLOBAL_LIBVIPS=1`, then run it again/i);
+  assert.match(failed, /quick-start\.md#if-the-install-fails-at-sharp/);
+  assert.doesNotMatch(failed, /export |\$env:/);
+  assert.doesNotMatch(await text('npm error other'), /SHARP/);
+});
+
 test('OpenSpec is not in the project after the install: a clear error', async (t) => {
   const root = folder(t);
   const exec = { calls: [], exec: async (command) => ({ code: command === 'openspec' ? 127 : 0, stdout: '', stderr: '' }) };
@@ -345,6 +364,16 @@ test('add vocabulary: adds its rules, its skill and its config line, nothing els
     '.claude/skills/spectrail-vocabulary', 'openspec/config.yaml', 'spectrail.config.mjs',
   ]);
   assert.match(after['spectrail.config.mjs'], /vocabulary\(\),/);
+});
+
+test('add vocabulary ends with the message for the AI', async (t) => {
+  const root = folder(t);
+  await run(t, root, ['--modules', 'reader', ...YES]);
+  const { text } = await add(t, root, ['vocabulary', ...YES]);
+  assert.match(text, /^Ask your AI: "Start our dictionary with Spectrail"\nThen run: {4}npx spectrail dev$/m);
+  const other = (await add(t, root, ['kanban', ...YES])).text;
+  assert.doesNotMatch(other, /Ask your AI/);
+  assert.match(other, /Next, run: {8}npx spectrail dev/);
 });
 
 test('add takes more than one module, and asks what is missing', async (t) => {

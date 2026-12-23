@@ -50,6 +50,15 @@ test('pnpm workspace root adds -w; yarn uses add -D; bun uses add -d', async (t)
   assert.deepEqual(await start({ 'bun.lock': '' }), ['bun', 'add', '-d']);
 });
 
+test('designs with no .pen file yet: the note says where to save them', async (t) => {
+  const notes = async (files, modules = ['reader', 'pen']) => (await plan(t, files, { modules })).notes.join('\n');
+  assert.match(await notes({}), /no \.pen files yet.*`design\/`/);
+  assert.doesNotMatch(await notes({ 'ui/a.pen': '' }), /no \.pen files/);
+  assert.doesNotMatch(await notes({}, ['reader']), /no \.pen files/);
+  const config = "import { defineConfig, pen } from 'spectrail';\n\nexport default defineConfig({\n  plugins: [\n    pen({ designDir: 'web/ui' }),\n  ],\n});\n";
+  assert.match(await notes({ 'spectrail.config.mjs': config }), /`web\/ui\/`/);
+});
+
 test('Yarn 1 at a workspace root adds -W', async (t) => {
   const args = async (files) => action(await plan(t, files), 'install').args.slice(0, 3);
   const root = { 'package.json': '{"workspaces":["a"]}' };

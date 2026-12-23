@@ -7,6 +7,7 @@ import { projectCopy } from './detect.mjs';
 import { configEdit, gitignoreEdit, openspecConfigPath, openspecEdit } from './edits.mjs';
 import { leaves, OUTSIDE, writeText } from './files.mjs';
 import { openspecInitArgs } from './openspec-setup.mjs';
+import { listed } from './plan.mjs';
 import { commandText, leftText } from './screen.mjs';
 import { writeSkill } from './skills.mjs';
 
@@ -17,11 +18,17 @@ import { writeSkill } from './skills.mjs';
  * @typedef {object} System
  * @property {import('./exec.mjs').Exec} exec
  * @property {(text: string) => void} log
+ * @property {Record<string, string | undefined>} [env] the environment of the user
  * @property {(text: string) => (done: string) => void} [progress] shows that a slow step runs; the result ends it
  * @property {typeof import('node:fs').symlinkSync} [symlink]
  *
  * @typedef {Partial<import('./screen.mjs').Left> & { error?: Error }} Result
  */
+
+// With a libvips on the computer, `sharp` (from @pen.dev/cli) builds from source, and that fails.
+const SHARP_BUILDS = 'sharp: Attempting to build from source';
+const SHARP_HELP = 'To fix `sharp`: set the environment variable `SHARP_IGNORE_GLOBAL_LIBVIPS=1`, then run it again. '
+  + 'More: https://github.com/goodniceweb/spectrail/blob/main/docs/quick-start.md#if-the-install-fails-at-sharp\n\n';
 
 /**
  * run(system, step) runs one command. A failure is an error with the whole command and its output.
@@ -34,7 +41,7 @@ async function run({ exec, log, progress }, { text, command, args, options, show
   stop(code === 0 ? `${text}: done` : `${text}: failed`);
   if (code === 0) return;
   const output = [stdout, stderr].map((part) => part.trim()).filter(Boolean).join('\n');
-  throw new Error(`This command failed:\n  ${shown}\n\n${output}\n\n`
+  throw new Error(`This command failed:\n  ${shown}\n\n${output}\n\n${output.includes(SHARP_BUILDS) ? SHARP_HELP : ''}`
     + 'Fix the problem, then run Spectrail again. It continues where it stopped.');
 }
 
@@ -59,8 +66,10 @@ const STEPS = {
     return {};
   },
 
-  async install({ root }, { command, args }, system) {
-    await run(system, { text: 'Installing packages', command, args, options: { cwd: root }, shown: commandText(command, args) });
+  async install({ root, packageJson }, { command, args, packages }, system) {
+    const pen = [...packages, ...listed(packageJson)].includes('@pen.dev/cli');
+    const env = pen && !system.env?.SHARP_FORCE_GLOBAL_LIBVIPS ? { SHARP_IGNORE_GLOBAL_LIBVIPS: '1' } : {};
+    await run(system, { text: 'Installing packages', command, args, options: { cwd: root, env }, shown: commandText(command, args) });
     installed(root);
     return {};
   },

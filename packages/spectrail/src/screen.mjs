@@ -1,5 +1,6 @@
 // The text that `spectrail init` and `spectrail add` print. The opening text and
 // the names are approved: do not change them without the owner.
+import { START_DICTIONARY } from '@spectrail/vocabulary';
 import { MODULES } from './modules.mjs';
 import { TOOL_CHOICES } from './tools.mjs';
 
@@ -106,10 +107,14 @@ export function leftText({ kept = [], manual = [], back = [], left = [], replace
   return parts.join('\n\n');
 }
 
+// What to do after `add`. Shared vocabulary is empty until the AI starts the dictionary.
+const afterAdd = (modules) => (modules.includes('vocabulary')
+  ? [START_DICTIONARY, 'Then run:    npx spectrail dev'] : ['Next, run:        npx spectrail dev']);
+
 /** endText(command, plan) -> the next steps.
- * @param {'init'|'add'} command @param {{ tool: string, major: 1|2 }} plan */
-export function endText(command, { tool, major }) {
-  const next = command === 'add' ? ['Next, run:        npx spectrail dev'] : [
+ * @param {'init'|'add'} command @param {{ tool: string, major: 1|2, modules: string[] }} plan */
+export function endText(command, { tool, major, modules }) {
+  const next = command === 'add' ? afterAdd(modules) : [
     '1. Tell your AI:  "Draft our first specs with Spectrail"',
     '2. Then run:      npx spectrail dev',
     '',

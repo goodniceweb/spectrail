@@ -13,6 +13,8 @@ import { fakePen } from './helpers/fake-pen.mjs';
 // The fake CLI does not use it: its `status` exit code says if the login works.
 process.env.PEN_CLI_KEY = 'fake-test-key';
 
+const SHARP_HELP = /https:\/\/github\.com\/goodniceweb\/spectrail\/blob\/main\/docs\/quick-start\.md#if-the-install-fails-at-sharp/;
+
 const spec = (refs) => [
   '# app Specification', '', '## Purpose', '', 'A test.', '', '## Requirements', '',
   '### Requirement: Home screen', '', 'The app SHALL show a home screen.', '',
@@ -208,6 +210,7 @@ test('no key: a new screen in a changed file is not exported yet, not an error',
   assert.deepEqual(results.map((r) => r.level), ['warning']);
   assert.match(results[0].message, /PEN_CLI_KEY/);
   assert.match(results[0].message, /@pen\.dev\/cli/);
+  assert.match(results[0].message, SHARP_HELP);
   assert.match(block(p), /not exported yet/);
   assert.doesNotMatch(block(p), /not found in the export/);
   assert.match(block(p), /<img src="\/screens\/app\/abc\.webp"/);
@@ -227,6 +230,7 @@ test('no pen CLI: screens of a removed file go, the others stay', async (t) => {
   exported(p.outDir, ['app.pen', 'gone.pen']);
   const results = await run(p);
   assert.match(warn.mock.calls[0].arguments[0], /not installed/);
+  assert.match(warn.mock.calls[0].arguments[0], SHARP_HELP);
   const manifest = manifestOf(p.outDir);
   assert.deepEqual(Object.keys(manifest.sources), ['app.pen']);
   assert.deepEqual(manifest.screens.map((s) => s.file), ['app.pen']);

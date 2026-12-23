@@ -19,11 +19,16 @@ function usage(commands) {
   return lines.length ? `${USAGE}\nCommands:\n${lines.join('\n')}` : USAGE;
 }
 
+// inSpectrail(command, commands) -> a line for a command that is only in the `spectrail` package, or nothing.
+const inSpectrail = (command, commands) => (['init', 'add'].includes(command) && !Object.hasOwn(commands, command)
+  ? `\n\`${command}\` is in the \`spectrail\` package. Install it first: npm i -D spectrail` : '');
+
 // errorText(err, command, commands) -> the message of an error. A project with no
 // config gets the hint for `init`, if this CLI has that command.
 function errorText(err, command, commands) {
   const hint = err.code === 'NO_CONFIG' && CONFIG_COMMANDS.includes(command) && Object.hasOwn(commands, 'init');
-  return hint ? `${err.message}\nRun: npx spectrail init` : err.message;
+  if (hint) return `${err.message}\nRun: npx spectrail init`;
+  return err.code === 'NO_CONFIG' ? err.message + inSpectrail(command, commands) : err.message;
 }
 
 function option(args, name) {
@@ -43,7 +48,7 @@ async function pluginCommand(ctx, command, args) {
 function unknownCommand(ctx, command, commands) {
   const extra = ctx.config.plugins.flatMap((p) =>
     Object.entries(p.commands || {}).map(([name, c]) => `  ${name.padEnd(22)} ${c.describe || ''} (${p.name})`));
-  console.error(`Unknown command: ${command}\n${usage(commands)}${extra.length ? `\nPlugin commands:\n${extra.join('\n')}` : ''}`);
+  console.error(`Unknown command: ${command}${inSpectrail(command, commands)}\n${usage(commands)}${extra.length ? `\nPlugin commands:\n${extra.join('\n')}` : ''}`);
   return 1;
 }
 

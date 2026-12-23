@@ -141,6 +141,20 @@ test('without the init command, the error does not name it', async (t) => {
   assert.doesNotMatch(text(), /spectrail init/);
 });
 
+test('init and add with only @spectrail/core: the message names the spectrail package', async (t) => {
+  for (const files of /** @type {Record<string, string>[]} */ ([{}, { 'spectrail.config.mjs': 'export default {};\n' }])) {
+    await t.test(`${Object.keys(files).length} config files`, async (t) => {
+      const { text } = project(t, files);
+      for (const command of ['init', 'add']) {
+        assert.equal(await main([command]), 1);
+        assert.ok(text().includes(`\n\`${command}\` is in the \`spectrail\` package. Install it first: npm i -D spectrail`), text());
+      }
+      await main(['other']);
+      assert.equal(text().match(/npm i -D spectrail/g).length, 2);
+    });
+  }
+});
+
 test('a wrong --config path does not name init', async (t) => {
   const { text } = project(t);
   assert.equal(await main(['check', '--config', 'other.mjs'], { commands: commands() }), 1);

@@ -171,11 +171,11 @@ async function setUp(command, args, system) {
   } else {
     log('\nEverything is in place. There is nothing to write.');
   }
-  const { error, ...result } = await applySetup(found, plan, { exec, log, progress });
+  const { error, ...result } = await applySetup(found, plan, { exec, log, env, progress });
   const left = leftText(result);
   if (left) log(`\n${left}`);
   if (error) throw error;
-  log(`\n${endText(command, plan)}\n`);
+  log(`\n${endText(command, { ...plan, modules: chosen.modules })}\n`);
   return 0;
 }
 

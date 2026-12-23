@@ -5,6 +5,9 @@ import { fileURLToPath } from 'node:url';
 const SKILL = fileURLToPath(new URL('../skills/spectrail-vocabulary', import.meta.url));
 const USE_TERMS = 'Use the approved terms of `{{DICTIONARY}}` and never a banned synonym.';
 
+/** What the user tells the AI when there is no dictionary yet. */
+export const START_DICTIONARY = 'Ask your AI: "Start our dictionary with Spectrail"';
+
 // vocabularyAi(file) -> the `ai` field. DICTIONARY is the path of the dictionary, with no `./`.
 export function vocabularyAi(file = 'openspec/dictionary.md') {
   return {

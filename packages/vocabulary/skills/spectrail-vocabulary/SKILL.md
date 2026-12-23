@@ -1,6 +1,6 @@
 ---
 name: spectrail-vocabulary
-description: Use when the project dictionary is missing or empty, when a new term or concept needs one agreed name, when two words are used for the same thing, or when Spectrail reports a banned word.
+description: Use when the user wants to start or change the project dictionary, when it is missing or empty, when a new term or concept needs one agreed name, when two words are used for the same thing, or when Spectrail reports a banned word.
 ---
 
 Keep one word for each thing in the project dictionary: `{{DICTIONARY}}`

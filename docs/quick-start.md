@@ -69,6 +69,11 @@ Every AI tool that OpenSpec supports gets the rules. Spectrail also writes skill
 instructions for your AI) for Claude Code and for the shared `.agents/skills/` folder.
 If your tool cannot use them, `init` tells you.
 
+With pnpm 11 or 12, `init` can stop at `ERR_PNPM_IGNORED_BUILDS`: run `pnpm approve-builds`,
+allow `esbuild` (with designs, also `sharp` and `protobufjs`), and run `npx spectrail init` again.
+
+If you chose designs and have no `.pen` file yet, save your designs in `design/`.
+
 At the end, `init` prints two next steps. They are the next two sections.
 
 ## Let your AI write the first specs
@@ -100,16 +105,20 @@ rebuilds when your files change. What else you see depends on your modules:
 - **Readable specs:** the **Specs** pages, one for each spec, with a link for each requirement.
 - **Designs next to specs:** the **Design screens** page, with all screens, the screens with
   no spec, and the UI requirements with no design. With Readable specs, each screen also
-  appears beside its requirement.
+  appears beside its requirement. To see screens, you need a key:
+  [get a pen.dev key](#get-a-pendev-key), then run `npx spectrail dev` again.
 - **Progress board:** the **Board** page, with the columns Exploring, Todo, In progress,
   Testing, and Done.
 - **Shared vocabulary:** the **Vocabulary** page, with your approved words, the words you
-  ruled out, and where your OpenSpec files use them.
+  ruled out, and where your OpenSpec files use them. If the page is empty, tell your AI:
+  "Start our dictionary with Spectrail".
 
 ## Your first change
 
 A change is one piece of work: what you want, how to do it, and a list of tasks.
 With the Progress board, you can follow it from start to end.
+
+The slash commands on this page are for Claude Code. In other AI tools they can look different.
 
 1. **Idea.** Tell your AI your idea, and ask it to save it. It becomes a card in
    **Exploring**.
@@ -161,6 +170,20 @@ You need this only for Designs next to specs. Spectrail uses the key to export y
 
 Do not put the key in a file of your project. Without a key, the site still works: you get
 a warning with these steps, and no screens.
+
+## If the install fails at `sharp`
+
+The pen.dev tool uses the package `sharp`. If your computer has the library libvips, `sharp`
+tries to build itself from source, and that can fail with `sharp: Attempting to build from source`.
+`npx spectrail init` and `add` prevent this. A later `npm install` or `npm ci` can still fail,
+also for your teammates and in CI.
+
+Set the environment variable `SHARP_IGNORE_GLOBAL_LIBVIPS=1`, then install again:
+
+- bash or zsh: `export SHARP_IGNORE_GLOBAL_LIBVIPS=1`
+- fish: `set -x SHARP_IGNORE_GLOBAL_LIBVIPS 1`
+- PowerShell: `$env:SHARP_IGNORE_GLOBAL_LIBVIPS = "1"`
+- CI: add it to the environment variables of the job.
 
 ## Still on OpenSpec 1?
 
