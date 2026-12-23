@@ -126,8 +126,8 @@ function checkFolder(cwd, home) {
   }
 }
 
-// putBackFirst(cwd, log) -> the files that it put back: a run that was killed can have
-// left files of the user in the backup. It throws when some are still not back.
+// putBackFirst(cwd, log) -> the files that it put back or rewrote: a run that was
+// killed can have left files of the user in the backup. It throws when some are still not back.
 function putBackFirst(cwd, log) {
   const result = recover(cwd);
   if (!result) return [];
@@ -135,7 +135,8 @@ function putBackFirst(cwd, log) {
   if (text) log(`The last run did not end well.\n${text}`);
   const error = restoreError(result);
   if (error) throw error;
-  return result.back;
+  // A rewritten OpenSpec config is in `replaced` only.
+  return [...new Set([...result.back, ...result.replaced])].filter((path) => !result.left.includes(path));
 }
 
 /** @param {'init'|'add'} command @param {string[]} args @param {System} system */

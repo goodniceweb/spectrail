@@ -6,6 +6,7 @@ import {
   chmodSync, constants, copyFileSync, existsSync, mkdirSync, readFileSync, readlinkSync, renameSync, rmSync, statSync,
   symlinkSync, writeFileSync,
 } from 'node:fs';
+import { isUtf8 } from 'node:buffer';
 import { basename, dirname, join } from 'node:path';
 import { entry, leaves, readText, sameContent } from './files.mjs';
 import { keepsValues, undoFormat } from './openspec-config.mjs';
@@ -43,7 +44,10 @@ const EXCEPTIONS = [
     is: (path, { config }) => path === config,
     keep(root, path, done) {
       const before = readFileSync(join(root, FILES, path), 'utf8');
-      const after = readText(root, path);
+      // A write that stopped inside a character leaves a damaged file.
+      const bytes = readFileSync(join(root, path));
+      if (!isUtf8(bytes)) return null;
+      const after = bytes.toString('utf8');
       return keepsValues(before, after, done) ? undoFormat(before, after) : null;
     },
   },

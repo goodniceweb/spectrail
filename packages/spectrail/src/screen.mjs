@@ -81,13 +81,20 @@ export function fileList({ actions, tool }) {
 
 const list = (paths) => paths.map((path) => `  ${path}`).join('\n');
 
+// deleteHint(back) -> what the user can delete. The OpenSpec config is never in it.
+function deleteHint(back) {
+  const config = back.find((path) => /^openspec\/config\.ya?ml$/.test(path));
+  if (!config) return '\nIf they come from an older OpenSpec and you do not need them, you can delete them.';
+  if (back.length === 1) return '';
+  return `\nIf they come from an older OpenSpec and you do not need them, you can delete the other files. Keep ${config}.`;
+}
+
 /** leftText(left) -> what stayed, what came back, and what to do by hand; or an empty text.
  * @param {Partial<Left>} result */
 export function leftText({ kept = [], manual = [], back = [], left = [], replaced = [], old }) {
   const parts = [];
   if (back.length) {
-    parts.push(`These files changed or were deleted while OpenSpec ran. Spectrail put them back:\n${list(back)}\n`
-      + 'If they come from an older OpenSpec and you do not need them, you can delete them.');
+    parts.push(`These files changed or were deleted while OpenSpec ran. Spectrail put them back:\n${list(back)}${deleteHint(back)}`);
   }
   if (replaced.length) parts.push(`The replaced versions, also your own edits from that time, are in ${old}/: ${replaced.join(', ')}`);
   if (left.length) {

@@ -125,8 +125,11 @@ test('the tool list of OpenSpec 2: a second tool keeps the new list, a failed se
   }
 });
 
-// Runs `init` in its own process. OpenSpec destroys the files, and then `end` runs.
-function runAndStop(t, root, end) {
+const DESTROY = `for (const path of ${JSON.stringify(DELETED)}) unlinkSync(join(root, path));
+      for (const path of ${JSON.stringify(CHANGED)}) writeFileSync(join(root, path), 'from OpenSpec');`;
+
+// Runs `init` in its own process. OpenSpec changes the files with `change`, and then `end` runs.
+function runAndStop(t, root, end, change = DESTROY) {
   const url = (path) => JSON.stringify(new URL(path, import.meta.url).href);
   const script = join(folder(t), 'run.mjs');
   writeFileSync(script, `
@@ -136,8 +139,7 @@ function runAndStop(t, root, end) {
     import { fakeExec } from ${url('./helpers/init-project.mjs')};
     const root = ${JSON.stringify(root)};
     const init = async () => {
-      for (const path of ${JSON.stringify(DELETED)}) unlinkSync(join(root, path));
-      for (const path of ${JSON.stringify(CHANGED)}) writeFileSync(join(root, path), 'from OpenSpec');
+      ${change}
       ${end}
       await new Promise((done) => { setTimeout(done, 5000); });
     };
@@ -343,6 +345,67 @@ test('"Stopped" after a recovery says what was put back', async (t) => {
   assert.equal(code, 1);
   assert.doesNotMatch(text, /Nothing was changed/);
   assert.match(text.slice(text.indexOf('Stopped')), /put back.*CLAUDE\.md/s);
+});
+
+test('"Stopped" after a recovery that rewrote only the OpenSpec config names it', async (t) => {
+  const root = folder(t, { 'openspec/config.yaml': CONFIG });
+  const rewrite = "writeFileSync(join(root, 'openspec/config.yaml'), 'schema: spec-driven # keep\\nskillsScope: project\\n');";
+  runAndStop(t, root, "process.kill(process.pid, 'SIGKILL');", rewrite);
+  const { code, text } = await runWith(t, root, [], { answers: { modules: null } });
+  assert.equal(code, 1);
+  assert.equal(read(root, 'openspec/config.yaml'), `${CONFIG}skillsScope: project\n`);
+  assert.doesNotMatch(text, /Nothing was changed/);
+  assert.match(text.slice(text.indexOf('Stopped')), /put back.*openspec\/config\.yaml/);
+});
+
+test('a config that was cut inside a UTF-8 character is damaged: the old one goes back', async (t) => {
+  const mine = 'schema: spec-driven\ncontext: caf\u00e9\n';
+  const cut = Buffer.from(mine).subarray(0, -2);
+  for (const done of [false, true]) {
+    const root = folder(t, { 'openspec/config.yaml': mine });
+    const init = (cwd, args) => {
+      openspecInit(cwd, args);
+      writeFileSync(join(cwd, 'openspec/config.yaml'), cut);
+      return done ? undefined : { code: 1, stdout: '', stderr: 'boom' };
+    };
+    const { text } = await runWith(t, root, CODEX, { exec: fakeExec({ init }) });
+    assert.ok(read(root, 'openspec/config.yaml').startsWith(mine), text);
+    assert.doesNotMatch(text, /could not put/);
+    assert.equal(existsSync(join(root, STATE, 'backup')), false);
+    assert.equal((await runWith(t, root, CODEX)).code, 0);
+  }
+});
+
+test('OpenSpec changes skillsScope from global to project: no value is lost, and the text stays', async (t) => {
+  const mine = 'schema: spec-driven   # keep\nskillsScope: global # mine\n';
+  for (const done of [false, true]) {
+    const root = folder(t, { 'openspec/config.yaml': mine });
+    const init = (cwd, args) => {
+      openspecInit(cwd, args.filter((a) => a !== '--scope'));
+      writeFileSync(join(cwd, 'openspec/config.yaml'), 'schema: spec-driven # keep\nskillsScope: project # mine\n');
+      return done ? undefined : { code: 1, stdout: '', stderr: 'boom' };
+    };
+    await runWith(t, root, CODEX, { exec: fakeExec({ init }) });
+    const after = read(root, 'openspec/config.yaml');
+    assert.ok(after.startsWith(mine.replace('global', 'project')), after);
+  }
+});
+
+test('the OpenSpec config is in the list of restored files: the text does not say to delete it', async (t) => {
+  for (const others of [{}, { 'openspec/AGENTS.md': 'mine' }]) {
+    const root = folder(t, { 'openspec/config.yaml': CONFIG, ...others });
+    const init = (cwd, args) => {
+      openspecInit(cwd, args);
+      writeFileSync(join(cwd, 'openspec/config.yaml'), '');
+      for (const path of Object.keys(others)) unlinkSync(join(cwd, path));
+    };
+    const { code, text } = await runWith(t, root, CODEX, { exec: fakeExec({ init }) });
+    assert.equal(code, 0, text);
+    const part = text.slice(text.indexOf('put them back'), text.indexOf('The replaced versions'));
+    assert.match(part, /openspec\/config\.yaml/);
+    assert.doesNotMatch(part, /you can delete them\./);
+    assert.equal(/delete the other files/.test(part), Object.keys(others).length > 0, part);
+  }
 });
 
 test('a backup whose manifest cannot be read is not thrown away', async (t) => {

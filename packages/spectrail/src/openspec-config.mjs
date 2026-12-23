@@ -71,14 +71,17 @@ export function keepsValues(before, after, done) {
   const old = read(before);
   if (!old) return done;
   const now = read(after);
-  return Boolean(now) && (old.data === null || has(now.data, old.data));
+  if (!now || old.data === null) return Boolean(now);
+  // OpenSpec owns the value of `skillsScope`: a new value is not a loss.
+  const changed = now.data?.skillsScope;
+  return has(now.data, changed === undefined ? old.data : { ...old.data, skillsScope: changed });
 }
 
 /**
  * undoFormat(before, after) -> the config to keep after `openspec init`. OpenSpec 2
  * writes the whole file again to add `skillsScope`, and that moves the comments and
  * the spaces of the user. When this key is the only new value, the result is the old
- * text with one more line; else it is `after`.
+ * text with this value: in its line, or in one more line. Else it is `after`.
  * @param {string} before
  * @param {string} after
  */
@@ -87,9 +90,16 @@ export function undoFormat(before, after) {
   const now = read(after);
   if (!old || !now) return after;
   if (isDeepStrictEqual(old.data, now.data)) return before;
-  const eol = before.includes('\r\n') ? '\r\n' : '\n';
-  const text = `${before}${before === '' || before.endsWith('\n') ? '' : eol}skillsScope: project${eol}`;
+  const text = withScope(before, old.data?.skillsScope === undefined ? 'project' : now.data?.skillsScope);
   return isDeepStrictEqual(read(text)?.data, now.data) ? text : after;
+}
+
+// withScope(text, scope) -> the text with this `skillsScope`.
+function withScope(text, scope) {
+  const line = /^(skillsScope:[ \t]*)[^\s#]+/m;
+  if (line.test(text)) return text.replace(line, (_all, key) => `${key}${scope}`);
+  const eol = text.includes('\r\n') ? '\r\n' : '\n';
+  return `${text}${text === '' || text.endsWith('\n') ? '' : eol}skillsScope: ${scope}${eol}`;
 }
 
 // insert(body, config, missing) -> the new text, or null. The result must read
