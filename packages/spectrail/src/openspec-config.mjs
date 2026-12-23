@@ -53,6 +53,45 @@ export function mergeOpenspecConfig(text, ais) {
   return { text: bom + merged, added, manual: null };
 }
 
+// has(now, old) -> true when every value of `old` is in `now` too.
+function has(now, old) {
+  if (Array.isArray(old)) return Array.isArray(now) && old.every((item) => now.some((other) => isDeepStrictEqual(other, item)));
+  if (!old || typeof old !== 'object') return isDeepStrictEqual(now, old);
+  return Boolean(now) && typeof now === 'object' && Object.entries(old).every(([key, value]) => has(now[key], value));
+}
+
+/**
+ * keepsValues(before, after, done) -> false when the config lost values of the user or
+ * does not parse. A config that was broken before says nothing: then `done` decides.
+ * @param {string} before
+ * @param {string} after
+ * @param {boolean} done true when OpenSpec ended well
+ */
+export function keepsValues(before, after, done) {
+  const old = read(before);
+  if (!old) return done;
+  const now = read(after);
+  return Boolean(now) && (old.data === null || has(now.data, old.data));
+}
+
+/**
+ * undoFormat(before, after) -> the config to keep after `openspec init`. OpenSpec 2
+ * writes the whole file again to add `skillsScope`, and that moves the comments and
+ * the spaces of the user. When this key is the only new value, the result is the old
+ * text with one more line; else it is `after`.
+ * @param {string} before
+ * @param {string} after
+ */
+export function undoFormat(before, after) {
+  const old = read(before);
+  const now = read(after);
+  if (!old || !now) return after;
+  if (isDeepStrictEqual(old.data, now.data)) return before;
+  const eol = before.includes('\r\n') ? '\r\n' : '\n';
+  const text = `${before}${before === '' || before.endsWith('\n') ? '' : eol}skillsScope: project${eol}`;
+  return isDeepStrictEqual(read(text)?.data, now.data) ? text : after;
+}
+
 // insert(body, config, missing) -> the new text, or null. The result must read
 // as the old value plus the new rules; anything else is not written.
 function insert(body, { doc, data }, missing) {

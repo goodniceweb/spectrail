@@ -26,7 +26,8 @@
     "spectrail": "bin/spectrail.mjs"
   },
   "exports": {
-    ".": "./index.mjs"
+    ".": "./index.mjs",
+    "./commands": "./src/commands.mjs"
   },
   "files": [
     "bin",
@@ -38,6 +39,7 @@
     "node": ">=22.19"
   },
   "dependencies": {
+    "@clack/prompts": "^1.9.0",
     "@spectrail/core": "0.1.0",
     "@spectrail/kanban": "0.1.0",
     "@spectrail/pen": "0.1.0",

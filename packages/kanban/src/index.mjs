@@ -15,6 +15,8 @@ import { esc, listFiles } from '@spectrail/core';
 import { kanbanAi } from './ai.mjs';
 import { installIdeaCommand } from './install.mjs';
 
+export { installIdeaCommand };
+
 const HERE = dirname(fileURLToPath(import.meta.url));
 const DATE_PREFIX = /^(\d{4}-\d{2}-\d{2})-(.+)$/;
 const COLUMNS = [

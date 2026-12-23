@@ -47,9 +47,10 @@ const calls = (code, name) => [...code.matchAll(new RegExp(
   `(?<![\\w$]|(?<!\\.\\.)\\.)${name.replaceAll('$', '\\$')}\\s*\\((?![^()]*\\)\\s*\\{)`, 'g',
 ))];
 
-// The text between the parentheses of each `preset(` call.
-function presetArgs(text, code) {
-  return ['preset', ...localNames(text, code, 'preset')].flatMap((name) => calls(code, name)).map((call) => {
+// callArgs(text, code, name) -> where the text between the parentheses is, for
+// each call of the import `name`.
+function callArgs(text, code, name) {
+  return localNames(text, code, name).flatMap((local) => calls(code, local)).map((call) => {
     const from = call.index + call[0].length;
     let depth = 1;
     let to = from;
@@ -57,22 +58,44 @@ function presetArgs(text, code) {
       if (code[to] === '(') depth += 1;
       if (code[to] === ')') depth -= 1;
     }
-    return code.slice(from, to);
+    return { from, to };
   });
 }
 
 // modulesOn(text, names) -> { on, preset }
 //   on      the modules of `names` that the config has on: imported and called,
 //           or in a `preset(` call that does not switch it off
-//   preset  true when the config calls `preset(`
+//   preset  true when the config imports and calls `preset(`
 /**
  * @param {string} text
  * @param {string[]} names
  */
 export function modulesOn(text, names) {
   const { code } = mask(text, names);
-  const presets = presetArgs(text, code);
+  const presets = callArgs(text, code, 'preset').map(({ from, to }) => code.slice(from, to));
   const inPreset = (name) => presets.some((args) => !new RegExp(`(?<![\\w$])${name}['"]?\\s*:\\s*false\\b`).test(args));
-  const called = (name) => localNames(text, code, name).some((local) => calls(code, local).length > 0);
+  const called = (name) => callArgs(text, code, name).length > 0;
   return { on: names.filter((name) => inPreset(name) || called(name)), preset: presets.length > 0 };
+}
+
+// optionOf(text, name, option) -> the value of an option of a module, from the call
+// of the module or of `preset(`. Undefined when it is not there, or not a plain string.
+/**
+ * @param {string} text
+ * @param {string} name
+ * @param {string} option
+ * @returns {string | undefined}
+ */
+export function optionOf(text, name, option) {
+  const { code } = mask(text, [option]);
+  const value = new RegExp(`(?<![\\w$.])${option}['"]?\\s*:\\s*(['"])([^'"]*)\\1`);
+  for (const { from, to } of [...callArgs(text, code, name), ...callArgs(text, code, 'preset')]) {
+    const found = code.slice(from, to).match(value);
+    if (found) {
+      const end = from + found.index + found[0].length - 1;
+      const string = text.slice(end - found[2].length, end);
+      return string.includes('\\') ? undefined : string;
+    }
+  }
+  return undefined;
 }

@@ -116,10 +116,12 @@ function placeName(text, names, name) {
   return next ? { at: next.at, add: `${name},${gap}` } : { at: near.at + near.name.length, add: `,${gap}${name}` };
 }
 
+const EXPORTED = /(?<![\w$.])export\s+default\s+(?:defineConfig\s*\(\s*)?\{/;
+
 // isExported(code, at) -> true when `at` is a direct property of the object in
 // `export default {` or `export default defineConfig({`.
 function isExported(code, at) {
-  const object = code.match(/(?<![\w$.])export\s+default\s+(?:defineConfig\s*\(\s*)?\{/);
+  const object = code.match(EXPORTED);
   if (!object) return false;
   let depth = 0;
   for (let i = object.index + object[0].length - 1; i < at; i += 1) {
@@ -149,6 +151,24 @@ function addPlugin(text, code, plugin) {
   const last = code.slice(0, line).trimEnd();
   if (!/[[,]$/.test(last)) added.push({ at: last.length, add: ',' });
   return added;
+}
+
+/**
+ * customFolders(text) -> which of `root` and `openspecDir` the config sets to another
+ * place than the usual one. When the exported object is not plain to see, each
+ * property with that name counts.
+ * @param {string} text
+ */
+export function customFolders(text) {
+  const usual = { root: ['.', './'], openspecDir: ['openspec', './openspec', 'openspec/', './openspec/'] };
+  const { code } = mask(text, Object.keys(usual));
+  return Object.keys(usual).filter((name) => (
+    [...code.matchAll(new RegExp(`(?<=[{,]\\s*)(['"]?)${name}\\1\\s*(?::\\s*(['"])([^'"]*)\\2\\s*[,}]|[:,}])`, 'g'))].some((found) => {
+      if (EXPORTED.test(code) && !isExported(code, found.index)) return false;
+      if (found[3] === undefined) return true;
+      const end = found.index + found[0].trimEnd().lastIndexOf(found[2]);
+      return !usual[name].includes(text.slice(end - found[3].length, end));
+    })));
 }
 
 // closing(code, open) -> the position of the `]` for the `[` at `open`, or -1.

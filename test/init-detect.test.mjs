@@ -54,6 +54,10 @@ test('empty folder: no package.json, npm, no openspec, no pen', async (t) => {
     pen: { dir: null, files: [], otherDirs: [] },
     tools: [],
     config: { file: null, modules: [] },
+    configsBelow: [],
+    yarn: null,
+    pnp: false,
+    workspaceRoot: null,
   });
   assert.equal(toolSetup('claude'), false);
   assert.deepEqual(readdirSync(root), []);
@@ -177,15 +181,18 @@ test('tools come from the folders of the project, not of home', async (t) => {
 test('a config with preset( has all four modules; else the plugins it calls', async (t) => {
   const modules = async (text) => (await look(t, folder(t, { 'spectrail.config.mjs': text }))).config.modules;
   const all = ['reader', 'pen', 'kanban', 'vocabulary'];
-  const preset = (args) => modules(`export default { plugins: preset(${args}) };`);
+  const head = "import { preset } from 'spectrail';\n";
+  const preset = (args) => modules(`${head}export default { plugins: preset(${args}) };`);
   assert.deepEqual(await preset('{ kanban: false }'), ['reader', 'pen', 'vocabulary']);
   assert.deepEqual(await preset("{ pen: { uiSpecs: ['a/**'] }, vocabulary: false }"), ['reader', 'pen', 'kanban']);
   assert.deepEqual(await preset("{ pen: { uiSpecs: files('a') }, 'kanban' : false }"), ['reader', 'pen', 'vocabulary']);
   assert.deepEqual(await preset('{\n // kanban: false\n /* pen: false */\n title: "reader: false" }'), all);
   // Outside the call it switches nothing off; a plugin that is added again is on.
-  assert.deepEqual(await modules('const a = { kanban: false }; export default { plugins: preset() };'), all);
-  assert.deepEqual(await modules("import { kanban } from 'spectrail'; export default { plugins: [preset({ kanban: false }), kanban()] };"), all);
-  assert.deepEqual(await modules('export default { plugins: [...preset()] };'), all);
+  assert.deepEqual(await modules(`${head}const a = { kanban: false }; export default { plugins: preset() };`), all);
+  assert.deepEqual(await modules("import { kanban, preset } from 'spectrail'; export default { plugins: [preset({ kanban: false }), kanban()] };"), all);
+  assert.deepEqual(await modules(`${head}export default { plugins: [...preset()] };`), all);
+  // A `preset` from another place is not ours.
+  assert.deepEqual(await modules("import { preset } from './mine.mjs'; export default { plugins: preset() };"), []);
   assert.deepEqual(await modules([
     "import { kanban, pen, reader, vocabulary } from 'spectrail';",
     '// vocabulary() is off',
@@ -329,4 +336,22 @@ test('Windows: a .cmd file runs through cmd.exe with quoted arguments', (t) => {
   for (const bad of ['a"b', '%PATH%', 'a!b', 'a\nb']) {
     assert.throws(() => windowsCommand('npm', [bad], env), /cannot be passed/);
   }
+});
+
+test('toolSetup looks in the real folder of a tool: GitHub Copilot uses .github', async (t) => {
+  const found = await look(t, folder(t, { '.github/skills/openspec-propose/SKILL.md': '' }));
+  assert.equal(found.toolSetup('github-copilot'), true);
+  assert.equal(found.toolSetup('cursor'), false);
+});
+
+test('toolSetup counts the command files of OpenSpec, but not ours and not the old ones', async (t) => {
+  const setup = async (file, tool) => (await look(t, folder(t, { [file]: '' }))).toolSetup(tool);
+  assert.equal(await setup('.claude/commands/opsx/propose.md', 'claude'), true);
+  assert.equal(await setup('.cursor/commands/opsx-propose.md', 'cursor'), true);
+  assert.equal(await setup('.kilo/command/opsx-propose.md', 'kilocode'), true);
+  assert.equal(await setup('.cospec/openspec/commands/opsx-propose.md', 'costrict'), true);
+  assert.equal(await setup('.claude/commands/opsx/idea.md', 'claude'), false);
+  assert.equal(await setup('.claude/commands/openspec/apply.md', 'claude'), false);
+  assert.equal(await setup('.cursor/commands/openspec-apply.md', 'cursor'), false);
+  assert.equal(await setup('.agents/workflows/opsx-propose.md', 'codex'), false);
 });

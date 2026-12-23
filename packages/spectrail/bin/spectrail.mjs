@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// The same CLI as @spectrail/core, so `npx spectrail` works with the meta package only.
+// The CLI of @spectrail/core, with `init` and `add`.
 import { main } from '@spectrail/core/cli';
+import { commands } from '../src/commands.mjs';
 
-process.exitCode = await main(process.argv.slice(2));
+process.exitCode = await main(process.argv.slice(2), { commands });

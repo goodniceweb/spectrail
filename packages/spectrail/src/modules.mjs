@@ -14,6 +14,7 @@ import { vocabulary } from '@spectrail/vocabulary';
  * @property {string[]} packages other packages to install for this module
  * @property {(found: import('./detect.mjs').Found) => boolean} preselect
  * @property {(found: import('./detect.mjs').Found) => object} options the plugin options for this project
+ * @property {string} [option] the option that the rules and the skills of the module use
  */
 
 /** @type {Module[]} */
@@ -38,6 +39,7 @@ export const MODULES = [
     packages: ['@pen.dev/cli'],
     preselect: (found) => found.pen.files.length > 0,
     options: (found) => ({ designDir: found.pen.dir }),
+    option: 'designDir',
   },
   {
     name: 'kanban',
@@ -48,6 +50,7 @@ export const MODULES = [
     packages: [],
     preselect: () => true,
     options: () => ({}),
+    option: 'ideasDir',
   },
   {
     name: 'vocabulary',
@@ -59,5 +62,12 @@ export const MODULES = [
     packages: [],
     preselect: () => false,
     options: () => ({}),
+    option: 'file',
   },
 ];
+
+/** preselected(found) -> the names of the modules that are on before the user chooses.
+ * A project with a config shows what it has.
+ * @param {import('./detect.mjs').Found} found */
+export const preselected = (found) => (
+  found.config.file ? found.config.modules : MODULES.filter((m) => m.preselect(found)).map((m) => m.name));

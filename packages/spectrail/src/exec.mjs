@@ -50,25 +50,29 @@ export function windowsCommand(command, args, env) {
 }
 
 /**
- * exec(command, args, { cwd }) -> { code, stdout, stderr }. There is no shell,
+ * exec(command, args, { cwd, env }) -> { code, stdout, stderr }. There is no shell,
  * so the arguments are never interpreted. A command that is not found gives a
- * nonzero code.
- * @typedef {(command: string, args: string[], options: { cwd: string }) =>
+ * nonzero code. `env` adds values to the environment of the user.
+ * @typedef {(command: string, args: string[], options: { cwd: string, env?: Record<string, string> }) =>
  *   Promise<{ code: number, stdout: string, stderr: string }>} Exec
  */
 
 /** @type {Exec} */
-export async function exec(command, args, { cwd }) {
-  const env = userEnv(process.env);
+export async function exec(command, args, { cwd, env: extra }) {
+  const env = { ...userEnv(process.env), ...extra };
   const start = process.platform === 'win32' ? windowsCommand(command, args, env) : { file: command, args };
   if (!start) return { code: 127, stdout: '', stderr: `Command not found: ${command}` };
   const { file, args: list, ...options } = start;
   return new Promise((done) => {
+    const stop = () => child.kill();
     const child = execFile(file, list, { ...options, cwd, env, maxBuffer: 32 * 1024 * 1024 }, (err, stdout, stderr) => {
+      process.off('exit', stop);
       if (!err) return done({ code: 0, stdout, stderr });
       // `err.code` is a text, such as ENOENT, when the process did not start.
       return done({ code: typeof err.code === 'number' ? err.code : 127, stdout, stderr: stderr || err.message });
     });
+    // When this process stops, the command must not go on writing.
+    process.prependOnceListener('exit', stop);
     // No input: a command that asks a question stops, and does not wait.
     child.stdin?.end();
   });
