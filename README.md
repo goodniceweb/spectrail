@@ -1,9 +1,29 @@
-# spectrail
+# Make OpenSpec actually useful, your way.
 
-A local web dashboard for an OpenSpec repo. The core shows the data of
-`openspec view`. Plugins add pages, dashboard cards, and checks.
+Spectrail adds optional modules to OpenSpec, a way to write down what your
+product should do before your AI builds it.
+
+- **Readable specs.** Browse your specs as a website instead of opening Markdown files one
+  by one. Every requirement gets its own link you can share.
+- **Designs next to specs.** Draw screens in pen.dev, a design tool your AI can use too. Each
+  screen appears beside the requirement it belongs to, and you see which screens have no
+  spec and which UI requirements have no design. Needs a pen.dev account.
+- **Progress board.** See every idea and change as a card, from "exploring" to "done". Cards
+  move by themselves as your AI finishes tasks. You never update it.
+- **Shared vocabulary.** Agree on one word for each thing: always "player", never "user" or
+  "member". You and your AI stop talking past each other, and Spectrail flags the words you
+  ruled out. The idea comes from Domain-Driven Design.
+
+```sh
+npx spectrail init
+```
+
+New here? Follow the [quick start](docs/quick-start.md).
 
 ## Packages
+
+Spectrail is a local web dashboard for an OpenSpec repo. The core shows the data of
+`openspec view`. Plugins add pages, dashboard cards, and checks.
 
 | Package | What it does | Status |
 |---|---|---|
@@ -17,7 +37,7 @@ A local web dashboard for an OpenSpec repo. The core shows the data of
 Each plugin lists `@spectrail/core` as a peer dependency. The pen plugin
 lists `@pen.dev/cli` as an optional peer dependency.
 
-## Use in a project
+## Set up by hand
 
 1. Install: `npm i -D spectrail @fission-ai/openspec`. For screens, also install `@pen.dev/cli`.
 2. Add `.spectrail/` to `.gitignore`.
