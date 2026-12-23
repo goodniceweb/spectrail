@@ -13,8 +13,11 @@ import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'no
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { esc, listFiles, matchesAny } from '@spectrail/core';
+import { START_DICTIONARY, vocabularyAi } from './ai.mjs';
 import { parseDictionary } from './dictionary.mjs';
 import { CODE_EXTS, PROSE_EXTS, makeMatcher, scanText } from './scan.mjs';
+
+export { START_DICTIONARY };
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const MAX_FILE = 1024 * 1024; // larger files are data, not prose
@@ -152,7 +155,7 @@ export function vocabulary(options = {}) {
     const d = ctx.data.vocabulary;
     const lines = ['---', 'title: Vocabulary', '---', ''];
     if (!d.dict) {
-      lines.push('# Vocabulary', '', `No dictionary at \`${rel(ctx, dictFile(ctx))}\`. Set the \`file\` option of the vocabulary plugin.`, '');
+      lines.push('# Vocabulary', '', `No dictionary at \`${rel(ctx, dictFile(ctx))}\` yet.`, '', START_DICTIONARY, '');
       return lines.join('\n');
     }
     const { dict } = d;
@@ -186,6 +189,7 @@ export function vocabulary(options = {}) {
 
   return {
     name: 'vocabulary',
+    ai: vocabularyAi(options.file || undefined),
     styles: [join(HERE, 'vocabulary.css')],
     client: join(HERE, 'client'),
 

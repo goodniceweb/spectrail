@@ -5,22 +5,38 @@
 //   <!-- screen: none -->
 // The plugin exports the screens, shows them under the requirements (with
 // @spectrail/reader), and lists the gaps: screens with no spec, and UI
-// requirements with no screen.
+// requirements with no screen. Without a pen.dev key, it warns and keeps the
+// screens of the earlier export; with `strict`, it fails.
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { esc, matchesAny } from '@spectrail/core';
-import { exportScreens, readManifest } from './export.mjs';
+import { penAi } from './ai.mjs';
+import { exportScreens, INSTALL_HELP, PenUnavailableError, readManifest, staleFiles } from './export.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const SCREEN_COMMENT = /^\s*<!--\s*screen:\s*(\S+)\s*-->\s*$/;
 const DESIGN_LINE = /^Design:\s*(.+)$/;
+
+const KEY_STEPS = [
+  '  Create a key at pen.dev: in the organization settings, open Developer Keys.',
+  '  Set it in the PEN_CLI_KEY environment variable:',
+  '    export PEN_CLI_KEY=<your key>',
+  '  Or, on macOS, store it in the Keychain. The command asks for the key.',
+  '    security add-generic-password -U -a $USER -s pen-cli-key -w',
+  '  Do not put the key in a file of your project.',
+].join('\n');
+
+// keyWarning(err) -> the text for an export that cannot run.
+const keyWarning = (err) =>
+  `[pen] WARNING: screens are not exported: ${err.message.split('\n')[0].replace(/:$/, '')}\n${KEY_STEPS}`;
 
 // pen(options)
 //   designDir    the folder with the .pen files; default 'design'
 //   uiSpecs      globs of spec ids whose requirements need a screen, for
 //                example ['mobile/ui/**']. Default: none.
 //   designLines  also read `Design: <path>` lines; default true
-//   strict       `spectrail check` fails on the gaps, not only on bad links
+//   strict       `spectrail check` fails on the gaps, not only on bad links, and
+//                the build fails when the screens cannot be exported
 //   base         the URL folder of the gallery; default '/design/'
 //   cli          the path of the pen CLI script; default: @pen.dev/cli of the project
 //   files        globs of the .pen files to export, for example ['app.pen'];
@@ -37,10 +53,16 @@ export function pen(options = {}) {
     return {
       designDir,
       // The path prefix that the spec comments use, for example `design`.
+      // It is empty when the .pen files are in the project root.
       prefix: relative(ctx.root, designDir).split(sep).join('/'),
       outDir: ctx.cacheDir('pen'),
     };
   };
+
+  // penPath(prefix, file) -> the path of a file of the design folder, as the spec comments write it.
+  const penPath = (prefix, file) => (prefix ? `${prefix}/${file}` : file);
+  // inDesignDir(prefix, path): a root path has no `/`.
+  const inDesignDir = (prefix, path) => (prefix ? path.startsWith(`${prefix}/`) : !path.includes('/'));
 
   // refsOf(req) -> { paths: [path], none: bool } from the requirement text.
   const refsOf = (req) => {
@@ -86,8 +108,8 @@ export function pen(options = {}) {
   function designHtml(ctx, paths) {
     const d = data(ctx);
     const out = paths.map((path) => {
-      const m = path.match(/^(.*)\/([^/#]+)\.pen(?:#(.+))?$/);
-      if (m && m[1] === d.prefix) {
+      const m = path.match(/^(?:(.*)\/)?([^/#]+)\.pen(?:#(.+))?$/);
+      if (m && (m[1] || '') === d.prefix) {
         const [, , fileBase, id] = m;
         // A bare file link adds nothing when the requirement names a screen of that file.
         if (!id && paths.some((p) => p.startsWith(`${path}#`))) return '';
@@ -96,7 +118,8 @@ export function pen(options = {}) {
         }
         const s = d.screens.get(path);
         if (!s) {
-          return `<div class="design-link">Design: <code>${esc(path)}</code> <span class="missing">screen not found in the export</span></div>`;
+          const why = d.pending.has(path) ? 'screen not exported yet' : 'screen not found in the export';
+          return `<div class="design-link">Design: <code>${esc(path)}</code> <span class="missing">${why}</span></div>`;
         }
         return figure(s, {
           caption: `${esc(s.name)} <a href="${base}#${esc(galleryId(s))}"><code>${esc(s.id)}</code></a>`,
@@ -154,7 +177,7 @@ export function pen(options = {}) {
     for (const file of files) {
       const fileBase = file.replace(/\.pen$/, '');
       lines.push(`## ${file} {#${fileBase}}`, '');
-      const fileUsers = d.usedBy.get(`${d.prefix}/${file}`) || [];
+      const fileUsers = d.usedBy.get(penPath(d.prefix, file)) || [];
       if (fileUsers.length) {
         lines.push(
           `Requirements that link the whole file, with no screen id: ${fileUsers
@@ -171,7 +194,7 @@ export function pen(options = {}) {
         .filter((s) => s.file === file)
         .map((s) => figure(s, {
           id: galleryId(s),
-          caption: `<strong>${esc(s.name)}</strong><code>${esc(s.file)}#${esc(s.id)}</code>${usersHtml(ctx, d.usedBy.get(`${d.prefix}/${s.file}#${s.id}`) || [])}`,
+          caption: `<strong>${esc(s.name)}</strong><code>${esc(s.file)}#${esc(s.id)}</code>${usersHtml(ctx, d.usedBy.get(penPath(d.prefix, `${s.file}#${s.id}`)) || [])}`,
         }));
       lines.push(`<div class="gallery">${cards.join('')}</div>`, '');
     }
@@ -179,26 +202,50 @@ export function pen(options = {}) {
     return lines.join('\n');
   }
 
+  // The export and the check of the refs use the same rule.
+  const exportRule = { files: options.files, minWidth: options.minWidth ?? 320, include: options.include || [] };
+
+  // missingRefs(ctx, screens, manifest, usedBy) -> { badRefs, pending }. A ref is
+  // pending when its .pen file waits for an export: it is new or changed.
+  // Else a ref with a screen id that the export does not have is bad.
+  function missingRefs(ctx, screens, manifest, usedBy) {
+    const { designDir, prefix } = dirs(ctx);
+    const waiting = staleFiles(designDir, manifest, exportRule).stale.map((f) => penPath(prefix, f));
+    const badRefs = [];
+    const pending = new Set();
+    for (const [path, users] of usedBy) {
+      if (!/\.pen(#|$)/.test(path) || !inDesignDir(prefix, path) || screens.has(path)) continue;
+      if (waiting.includes(path.split('#')[0])) pending.add(path);
+      else if (path.includes('#')) badRefs.push(...users.map((u) => ({ ...u, path })));
+    }
+    return { badRefs, pending };
+  }
+
   return {
     name: 'pen',
+    ai: penAi(options.designDir || undefined),
     styles: [join(HERE, 'pen.css')],
 
     prepare(ctx, { force }) {
       const { designDir, outDir } = dirs(ctx);
-      exportScreens({
-        root: ctx.root, designDir, outDir, cli: options.cli, dirs: [dirname(ctx.config.file)], force,
-        files: options.files, minWidth: options.minWidth ?? 320, include: options.include || [],
-      });
+      try {
+        exportScreens({
+          root: ctx.root, designDir, outDir, cli: options.cli, dirs: [dirname(ctx.config.file)], force,
+          ...exportRule,
+        });
+      } catch (err) {
+        if (options.strict || !(err instanceof PenUnavailableError)) throw err;
+        console.warn(keyWarning(err));
+      }
     },
 
     load(ctx) {
       const { prefix, outDir } = dirs(ctx);
       const manifest = readManifest(outDir);
-      const screens = new Map(manifest.screens.map((s) => [`${prefix}/${s.file}#${s.id}`, s]));
+      const screens = new Map(manifest.screens.map((s) => [penPath(prefix, `${s.file}#${s.id}`), s]));
       const usedBy = new Map(); // path -> [{ spec, req }]
       const refs = new Map(); // `spec:req` -> { paths, none }
       const noScreen = [];
-      const badRefs = [];
       for (const spec of ctx.specs) {
         const isUi = matchesAny(spec.id, uiSpecs);
         for (const req of spec.requirements) {
@@ -207,16 +254,14 @@ export function pen(options = {}) {
           for (const path of r.paths) {
             if (!usedBy.has(path)) usedBy.set(path, []);
             usedBy.get(path).push({ spec, req });
-            if (/\.pen#/.test(path) && path.startsWith(`${prefix}/`) && !screens.has(path)) {
-              badRefs.push({ spec, req, path });
-            }
           }
           const hasScreen = r.paths.some((p) => /\.pen(#|$)/.test(p));
           if (isUi && !hasScreen && !r.none) noScreen.push({ spec, req });
         }
       }
-      const noSpec = manifest.screens.filter((s) => !usedBy.has(`${prefix}/${s.file}#${s.id}`));
-      ctx.data.pen = { prefix, manifest, screens, usedBy, refs, noScreen, noSpec, badRefs };
+      const noSpec = manifest.screens.filter((s) => !usedBy.has(penPath(prefix, `${s.file}#${s.id}`)));
+      const { badRefs, pending } = missingRefs(ctx, screens, manifest, usedBy);
+      ctx.data.pen = { prefix, manifest, screens, usedBy, refs, noScreen, noSpec, badRefs, pending, notExported: pending.size > 0 };
     },
 
     hooks: {
@@ -265,11 +310,19 @@ export function pen(options = {}) {
       const d = data(ctx);
       const gap = options.strict ? 'error' : 'warning';
       const out = [];
-      if (d.manifest.screens.length === 0) out.push({ level: 'warning', message: 'no screens are exported' });
+      // One warning for a missing export, not two.
+      if (d.notExported) {
+        out.push({
+          level: 'warning',
+          message: `screens are not exported yet (refs: ${d.pending.size}). Set PEN_CLI_KEY (see pen.dev, Developer Keys) and install the pen CLI (npm i -D @pen.dev/cli; if it fails at \`sharp\`: ${INSTALL_HELP}), then run \`spectrail prepare\``,
+        });
+      } else if (d.manifest.screens.length === 0) {
+        out.push({ level: 'warning', message: 'no screens are exported' });
+      }
       for (const b of d.badRefs) {
         out.push({ level: 'error', message: `${b.spec.id}: "${b.req.name}" names ${b.path}, but the export has no such screen` });
       }
-      for (const s of d.noSpec) out.push({ level: gap, message: `screen ${d.prefix}/${s.file}#${s.id} (${s.name}) has no spec` });
+      for (const s of d.noSpec) out.push({ level: gap, message: `screen ${penPath(d.prefix, `${s.file}#${s.id}`)} (${s.name}) has no spec` });
       for (const u of d.noScreen) out.push({ level: gap, message: `${u.spec.id}: "${u.req.name}" is a UI requirement with no screen` });
       return out;
     },

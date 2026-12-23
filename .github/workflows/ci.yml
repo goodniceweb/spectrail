@@ -14,7 +14,14 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        node: ['22.19', '24']
+        # OpenSpec 2 needs Node 22.20, so Node 22.19 runs with OpenSpec 1 only.
+        include:
+          - node: '22.19'
+            openspec: '1.14.3'
+          - node: '24'
+            openspec: '1.14.3'
+          - node: '24'
+            openspec: '^2.4.2'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -22,8 +29,11 @@ jobs:
           node-version: ${{ matrix.node }}
           cache: npm
       - run: npm ci
+      - run: npm i --no-save "@fission-ai/openspec@${{ matrix.openspec }}"
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
         env:
           OPENSPEC_TELEMETRY: '0'
+          # Also the test that runs the real `openspec init`, in a temporary home folder.
+          SPECTRAIL_E2E: '1'

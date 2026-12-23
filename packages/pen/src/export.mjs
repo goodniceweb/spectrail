@@ -5,6 +5,7 @@
 // they have no meaning out of context. `include` names more node ids to export. Output: <outDir>/<pen basename>/<id>.webp and
 // <outDir>/screens.json ({ sources, screens: [{ file, id, name, width, height }] }).
 // The export skips a file when the file and the .lib.pen files did not change.
+// Without a pen CLI or a valid login, it throws PenUnavailableError.
 import { spawnSync, execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
@@ -23,6 +24,12 @@ const QUALITY = 85;
 const MARK = 'SCREENS_JSON:';
 
 const log = logger('pen');
+
+/** Where to read what to do when the install of the pen CLI fails. */
+export const INSTALL_HELP = 'https://github.com/goodniceweb/spectrail/blob/main/docs/quick-start.md#if-the-install-fails-at-sharp';
+
+// The export cannot run here: there is no pen CLI, or it has no valid login.
+export class PenUnavailableError extends Error {}
 
 const manifestFile = (outDir) => join(outDir, 'screens.json');
 
@@ -45,6 +52,18 @@ function fingerprints(designDir, files, all, rule) {
       .digest('hex');
   }
   return out;
+}
+
+// staleFiles(designDir, manifest, rule) -> { files, prints, stale }.
+//   files   the .pen files that the export handles: the `files` globs of the
+//           rule; with no globs, all files but the `.lib.pen` libraries
+//   prints  the current fingerprint of each of these files
+//   stale   the files whose fingerprint is not the one in the manifest
+export function staleFiles(designDir, manifest, { files: globs = null, minWidth = 320, include = [] } = {}) {
+  const all = penFiles(designDir);
+  const files = all.filter((f) => (globs ? matchesAny(f, globs) : !f.endsWith('.lib.pen')));
+  const prints = fingerprints(designDir, files, all, { minWidth, include });
+  return { files, prints, stale: files.filter((f) => manifest.sources?.[f] !== prints[f]) };
 }
 
 export function readManifest(outDir) {
@@ -93,6 +112,7 @@ function penEnv() {
 
 const redact = (s, env) => (env.PEN_CLI_KEY ? s.split(env.PEN_CLI_KEY).join('<key>') : s);
 
+// checkAuth(bin, env) -> true when the pen CLI has a valid login.
 function checkAuth(bin, env) {
   const res = spawnSync(process.execPath, [bin, 'status'], { env, encoding: 'utf8', timeout: 60_000 });
   const out = stripVTControlCharacters(`${res.stdout || ''}${res.stderr || ''}`);
@@ -104,7 +124,9 @@ function checkAuth(bin, env) {
         '  Create a new key at pen.dev (org settings, Developer Keys), then run:\n' +
         '  security add-generic-password -U -a $USER -s pen-cli-key -w',
     );
+    return false;
   }
+  return true;
 }
 
 // runPen(bin, path, env, calls) -> the output of one headless pen session with
@@ -203,12 +225,22 @@ function webpSize(buf) {
 const screensDir = (outDir, file) => join(outDir, file.replace(/\.pen$/, ''));
 
 // exportFile({ bin, designDir, outDir, env, rule, file }) -> the screens of one .pen file.
-// It writes the images to a temporary folder, checks them, and then moves the folder in place.
+// The images go to a temporary folder first; a failure removes it.
 function exportFile({ bin, designDir, outDir, env, rule, file }) {
   const finalDir = screensDir(outDir, file);
   const tmpDir = `${finalDir}.tmp`;
   rmSync(tmpDir, { recursive: true, force: true });
   mkdirSync(tmpDir, { recursive: true });
+  try {
+    return exportInto({ bin, designDir, env, rule, file, tmpDir, finalDir });
+  } finally {
+    // After a success, the folder is moved and there is nothing to remove.
+    rmSync(tmpDir, { recursive: true, force: true });
+  }
+}
+
+// exportInto(...) exports to `tmpDir`, checks the images, and moves the folder to `finalDir`.
+function exportInto({ bin, designDir, env, rule, file, tmpDir, finalDir }) {
   log(`exporting ${file} ...`);
   const path = join(designDir, file);
   const list = listScreens(bin, path, env, rule);
@@ -232,15 +264,57 @@ function exportFile({ bin, designDir, outDir, env, rule, file }) {
   return screens;
 }
 
-// startPen(root, cli, dirs, needed) -> { bin, env }. It checks the CLI and the auth when a file needs an export.
+// startPen(root, cli, dirs, needed) -> { bin, env, loggedIn }. It checks the CLI and the auth when a file needs an export.
 function startPen(root, cli, dirs, needed) {
   const bin = penBin(root, cli, dirs);
   if (needed && !bin) {
-    throw new Error('The pen CLI is not installed. Run: npm i -D @pen.dev/cli');
+    throw new PenUnavailableError(`The pen CLI is not installed. Run: npm i -D @pen.dev/cli (if it fails at \`sharp\`: ${INSTALL_HELP})`);
   }
   const env = penEnv();
-  if (needed) checkAuth(bin, env);
-  return { bin, env };
+  const loggedIn = needed ? checkAuth(bin, env) : true;
+  return { bin, env, loggedIn };
+}
+
+function writeManifest(outDir, manifest) {
+  writeFileSync(manifestFile(outDir), `${JSON.stringify(manifest, null, 2)}\n`);
+}
+
+// removeFiles(outDir, manifest, files) -> the manifest without the files that are
+// not in `files`. It deletes their screens and saves the manifest.
+function removeFiles(outDir, manifest, files) {
+  const sources = { ...(manifest.sources || {}) };
+  const removed = Object.keys(sources).filter((f) => !files.includes(f));
+  if (!removed.length) return { sources, screens: manifest.screens || [] };
+  for (const f of removed) {
+    delete sources[f];
+    rmSync(screensDir(outDir, f), { recursive: true, force: true });
+  }
+  const kept = { sources, screens: (manifest.screens || []).filter((s) => files.includes(s.file)) };
+  writeManifest(outDir, kept);
+  return kept;
+}
+
+// exportStale({ bin, env, loggedIn, ... }) exports the stale files and writes the manifest -> the manifest.
+// It writes the manifest also after a failure: a file that was not exported
+// keeps its old screens, and it stays stale for the next run.
+function exportStale({ bin, env, loggedIn, designDir, outDir, rule, files, stale, prints, sources, old }) {
+  let screens = old;
+  let manifest;
+  try {
+    for (const file of stale) {
+      const fresh = exportFile({ bin, designDir, outDir, env, rule, file });
+      screens = [...screens.filter((s) => s.file !== file), ...fresh];
+      sources[file] = prints[file];
+    }
+  } catch (err) {
+    if (loggedIn) throw err;
+    throw new PenUnavailableError(err.message, { cause: err });
+  } finally {
+    // Keep the order of the files and of the screens inside each file.
+    manifest = { sources, screens: files.flatMap((f) => screens.filter((s) => s.file === f)) };
+    writeManifest(outDir, manifest);
+  }
+  return manifest;
 }
 
 // exportScreens({ root, designDir, outDir, files, minWidth, include, force }) -> { changed, manifest }
@@ -249,14 +323,10 @@ export function exportScreens({
   root, designDir, outDir, cli = null, dirs = [], force = false,
   files: globs = null, minWidth = 320, include = [],
 }) {
-  const all = penFiles(designDir);
-  const files = all.filter((f) => (globs ? matchesAny(f, globs) : !f.endsWith('.lib.pen')));
   const rule = { minWidth, include };
-  const prints = fingerprints(designDir, files, all, rule);
   const old = readManifest(outDir);
-  const stale = files.filter(
-    (f) => force || old.sources?.[f] !== prints[f] || !existsSync(screensDir(outDir, f)),
-  );
+  const { files, prints, stale: changed } = staleFiles(designDir, old, { files: globs, ...rule });
+  const stale = files.filter((f) => force || changed.includes(f) || !existsSync(screensDir(outDir, f)));
   const removed = Object.keys(old.sources || {}).filter((f) => !files.includes(f));
 
   if (stale.length === 0 && removed.length === 0) {
@@ -264,24 +334,12 @@ export function exportScreens({
     return { changed: false, manifest: old };
   }
 
-  const { bin, env } = startPen(root, cli, dirs, stale.length > 0);
+  // Remove first: this needs no pen CLI.
   mkdirSync(outDir, { recursive: true });
-
-  const sources = { ...(old.sources || {}) };
-  let screens = (old.screens || []).filter((s) => files.includes(s.file) && !stale.includes(s.file));
-  for (const f of removed) {
-    delete sources[f];
-    rmSync(screensDir(outDir, f), { recursive: true, force: true });
-  }
-
-  for (const file of stale) {
-    screens.push(...exportFile({ bin, designDir, outDir, env, rule, file }));
-    sources[file] = prints[file];
-  }
-
-  // Keep the order of the files and of the screens inside each file.
-  screens = files.flatMap((f) => screens.filter((s) => s.file === f));
-  const manifest = { sources, screens };
-  writeFileSync(manifestFile(outDir), `${JSON.stringify(manifest, null, 2)}\n`);
+  const kept = removeFiles(outDir, old, files);
+  const { bin, env, loggedIn } = startPen(root, cli, dirs, stale.length > 0);
+  const manifest = exportStale({
+    bin, env, loggedIn, designDir, outDir, rule, files, stale, prints, sources: kept.sources, old: kept.screens,
+  });
   return { changed: true, manifest };
 }

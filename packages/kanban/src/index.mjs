@@ -12,7 +12,10 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { esc, listFiles } from '@spectrail/core';
+import { kanbanAi } from './ai.mjs';
 import { installIdeaCommand } from './install.mjs';
+
+export { installIdeaCommand };
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const DATE_PREFIX = /^(\d{4}-\d{2}-\d{2})-(.+)$/;
@@ -278,6 +281,7 @@ export function kanban(options = {}) {
 
   return {
     name: 'kanban',
+    ai: kanbanAi(options.ideasDir || undefined),
     styles: [join(HERE, 'kanban.css')],
     client: join(HERE, 'client'),
 

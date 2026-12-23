@@ -15,6 +15,11 @@
         "@fission-ai/openspec"
       ]
     },
+    "packages/core": {
+      "ignoreDependencies": [
+        "spectrail"
+      ]
+    },
     "packages/reader": {
       "entry": [
         "src/client/index.js"

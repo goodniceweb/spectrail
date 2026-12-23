@@ -33,4 +33,5 @@ jobs:
             v=$(node -p "require('./$f').version")
             [ "v$v" = "$GITHUB_REF_NAME" ] || { echo "$f has $v, the tag is $GITHUB_REF_NAME"; exit 1; }
           done
-      - run: npm publish --workspaces --provenance --access public
+      - name: Publish what is not on npm yet
+        run: bash scripts/publish.sh

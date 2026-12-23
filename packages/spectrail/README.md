@@ -1,8 +1,27 @@
 # spectrail
 
-A local web dashboard for an [OpenSpec](https://github.com/Fission-AI/OpenSpec) repo.
-This package installs the core and all plugins: the spec pages, the pen.dev screens,
-the vocabulary, and the kanban board.
+**Make OpenSpec actually useful, your way.**
+
+Spectrail adds optional modules to [OpenSpec](https://github.com/Fission-AI/OpenSpec), a way to
+write down what your product should do before your AI builds it: readable specs, designs next to
+specs, a progress board, and a shared vocabulary. In your project folder, run:
+
+```sh
+npx spectrail init
+```
+
+It asks what to add, and sets up the website and the instructions for your AI. To add a module
+later (`reader`, `pen`, `kanban`, or `vocabulary`):
+
+```sh
+npx spectrail add <module>
+```
+
+New here? Follow the [quick start](https://github.com/goodniceweb/spectrail/blob/main/docs/quick-start.md).
+
+## Set up by hand
+
+This way gives you the pages, but not the instructions for your AI. `npx spectrail init` gives both.
 
 ```sh
 npm i -D spectrail @fission-ai/openspec
