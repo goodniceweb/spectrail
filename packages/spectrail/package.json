@@ -42,6 +42,7 @@
     "@spectrail/kanban": "0.1.0",
     "@spectrail/pen": "0.1.0",
     "@spectrail/reader": "0.1.0",
-    "@spectrail/vocabulary": "0.1.0"
+    "@spectrail/vocabulary": "0.1.0",
+    "yaml": "^2.9.1"
   }
 }
