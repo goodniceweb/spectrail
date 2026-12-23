@@ -6,10 +6,13 @@ import { pathToFileURL } from 'node:url';
 const CONFIG_NAMES = ['spectrail.config.mjs', 'spectrail.config.js'];
 
 // findConfig(path) -> the absolute path of the config file. It throws if there is none.
+// The error of a project with no config has the code `NO_CONFIG`.
 function findConfig(path) {
   const file = path ? resolve(path) : CONFIG_NAMES.map((n) => resolve(n)).find((f) => existsSync(f));
   if (!file || !existsSync(file)) {
-    throw new Error(`No config file. Create ${CONFIG_NAMES[0]} in the project root, or use --config <file>.`);
+    const error = new Error(`No config file. Create ${CONFIG_NAMES[0]} in the project root, or use --config <file>.`);
+    // A wrong --config path is a different problem: the project can have a config.
+    throw path ? error : Object.assign(error, { code: 'NO_CONFIG' });
   }
   return file;
 }
