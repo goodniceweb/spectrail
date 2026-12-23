@@ -338,3 +338,11 @@ test('an anchor that is not on the way to a new rule does not stop the edit', ()
   assert.equal(text, `${before}    - B\n`);
   assert.deepEqual(added, ['rules.design: B']);
 });
+
+test('an anchor or a tag on a key of the user: no error', () => {
+  // The position of such a key is after its value starts, or close to it.
+  for (const before of ['&k tags:\n- x\n', '!!str tags:\n  - x\n', '? tags\n:\n - x\n', '&k tags:\n  a: 1\n', '? tags\n:\n a: 1\n']) {
+    const { text, manual } = merge(before);
+    assert.deepEqual(parse(manual ?? text).rules, ALL.rules, before);
+  }
+});

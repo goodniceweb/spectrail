@@ -105,7 +105,8 @@ function styleOf({ text, doc }, map) {
         Pair(_, { key, value }) {
           if (!(isMap(value) || isSeq(value)) || value.flow) return;
           const offset = column(text, value.range[0]) - column(text, /** @type {any} */ (key).range[0]);
-          found[isMap(value) ? 'step' : 'dash'] ??= offset;
+          // The key starts after its anchor, tag or `?`, so the offset can be too small to use.
+          if (offset >= (isMap(value) ? 1 : 0)) found[isMap(value) ? 'step' : 'dash'] ??= offset;
         },
       });
     }

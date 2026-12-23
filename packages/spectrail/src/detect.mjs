@@ -2,6 +2,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { MODULES } from './modules.mjs';
+import { modulesOn } from './source.mjs';
 
 // The AI tools that detection knows. The names are OpenSpec tool ids, and each
 // tool has the folder `.<id>`.
@@ -147,35 +148,11 @@ function skillCheck(root, home, env) {
   };
 }
 
-// The text between the parentheses of each `preset(` call.
-function presetArgs(code) {
-  return [...code.matchAll(/(?<![\w$])preset\s*\(/g)].map((call) => {
-    const from = call.index + call[0].length;
-    let depth = 1;
-    let to = from;
-    for (; to < code.length && depth > 0; to += 1) {
-      if (code[to] === '(') depth += 1;
-      if (code[to] === ')') depth -= 1;
-    }
-    return code.slice(from, to);
-  });
-}
-
 // The config is read as text: to import it would run code of the project.
 function findConfig(root) {
   const file = CONFIG_NAMES.map((name) => join(root, name)).find((f) => existsSync(f));
   if (!file) return { file: null, modules: [] };
-  const names = MODULES.map((m) => m.name);
-  // Comments and strings out, so that `// pen()` does not count. A string that
-  // is only a module name stays: it can be a key, as in `'kanban': false`.
-  const code = readFileSync(file, 'utf8').replace(
-    /\/\/[^\n]*|\/\*[\s\S]*?\*\/|'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`/g,
-    (text) => (names.includes(text.slice(1, -1)) ? text.slice(1, -1) : ' '),
-  );
-  const presets = presetArgs(code);
-  const called = (name) => new RegExp(`(?<![\\w$])${name}\\s*\\(`).test(code);
-  const inPreset = (name) => presets.some((args) => !new RegExp(`(?<![\\w$])${name}\\s*:\\s*false\\b`).test(args));
-  return { file, modules: names.filter((name) => inPreset(name) || called(name)) };
+  return { file, modules: modulesOn(readFileSync(file, 'utf8'), MODULES.map((m) => m.name)).on };
 }
 
 /**

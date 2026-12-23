@@ -184,7 +184,7 @@ test('a config with preset( has all four modules; else the plugins it calls', as
   assert.deepEqual(await preset('{\n // kanban: false\n /* pen: false */\n title: "reader: false" }'), all);
   // Outside the call it switches nothing off; a plugin that is added again is on.
   assert.deepEqual(await modules('const a = { kanban: false }; export default { plugins: preset() };'), all);
-  assert.deepEqual(await modules('export default { plugins: [preset({ kanban: false }), kanban()] };'), all);
+  assert.deepEqual(await modules("import { kanban } from 'spectrail'; export default { plugins: [preset({ kanban: false }), kanban()] };"), all);
   assert.deepEqual(await modules('export default { plugins: [...preset()] };'), all);
   assert.deepEqual(await modules([
     "import { kanban, pen, reader, vocabulary } from 'spectrail';",
@@ -195,10 +195,21 @@ test('a config with preset( has all four modules; else the plugins it calls', as
   ].join('\n')), ['reader', 'kanban']);
 });
 
+test('a plugin is on only when it is imported from spectrail and called', async (t) => {
+  const modules = async (text) => (await look(t, folder(t, { 'spectrail.config.mjs': text }))).config.modules;
+  assert.deepEqual(await modules([
+    "import { kanban as board } from 'spectrail';",
+    "import { pen } from '@spectrail/pen';",
+    "import { reader } from './reader.mjs';",
+    'export default { plugins: [board(), pen(), reader(), x.vocabulary()], hooks: { vocabulary() {} } };',
+  ].join('\n')), ['pen', 'kanban']);
+});
+
 test('config.file is the full path; .mjs wins over .js', async (t) => {
-  const root = folder(t, { 'spectrail.config.js': 'reader()', 'spectrail.config.mjs': 'pen()' });
+  const call = (name) => `import { ${name} } from 'spectrail';\n${name}();`;
+  const root = folder(t, { 'spectrail.config.js': call('reader'), 'spectrail.config.mjs': call('pen') });
   assert.deepEqual((await look(t, root)).config, { file: join(root, 'spectrail.config.mjs'), modules: ['pen'] });
-  const js = folder(t, { 'spectrail.config.js': 'reader()' });
+  const js = folder(t, { 'spectrail.config.js': call('reader') });
   assert.deepEqual((await look(t, js)).config, { file: join(js, 'spectrail.config.js'), modules: ['reader'] });
 });
 
