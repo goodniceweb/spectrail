@@ -14,4 +14,5 @@ reader({ base: '/specs/', coverage: async (ctx) => new Map() });
 
 On the spec pages, the right sidebar shows the tree of all specs.
 
-The full guide is in the [repository README](https://github.com/goodniceweb/spectrail#readme).
+Guide: [tryspectrail.com/modules/readable-specs](https://tryspectrail.com/modules/readable-specs). All options and the plugin API are in the
+[repository README](https://github.com/goodniceweb/spectrail#readme).

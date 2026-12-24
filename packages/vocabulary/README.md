@@ -19,4 +19,5 @@ limit, for example "task (for list entries)", goes to a list for a person to rev
 
 Options: `file`, `openspecExclude`, `repo`, `quotes`, `rules`, `level`, `checkRepo`, and `base`.
 
-The full guide is in the [repository README](https://github.com/goodniceweb/spectrail#readme).
+Guide: [tryspectrail.com/modules/shared-vocabulary](https://tryspectrail.com/modules/shared-vocabulary). All options and the plugin API are in the
+[repository README](https://github.com/goodniceweb/spectrail#readme).

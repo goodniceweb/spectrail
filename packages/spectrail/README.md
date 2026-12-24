@@ -17,7 +17,8 @@ later (`reader`, `pen`, `kanban`, or `vocabulary`):
 npx spectrail add <module>
 ```
 
-New here? Follow the [quick start](https://github.com/goodniceweb/spectrail/blob/main/docs/quick-start.md).
+Website and guides: [tryspectrail.com](https://tryspectrail.com). New here? Follow the
+[quick start](https://tryspectrail.com/quick-start).
 
 ## Set up by hand
 

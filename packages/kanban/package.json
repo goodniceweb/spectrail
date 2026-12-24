@@ -13,7 +13,7 @@
   "type": "module",
   "license": "MIT",
   "author": "Oleksii Cherkashyn <goodniceweb@gmail.com>",
-  "homepage": "https://github.com/goodniceweb/spectrail/tree/main/packages/kanban#readme",
+  "homepage": "https://tryspectrail.com/modules/progress-board",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/goodniceweb/spectrail.git",

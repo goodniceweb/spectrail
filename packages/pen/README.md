@@ -22,4 +22,5 @@ entry `pen-cli-key` if the variable is not set. The key goes only into the env o
 Without a key, you get a warning with the steps to get one, and the screens of the earlier
 export stay. With `strict: true`, `build` and `check` fail; `dev` prints the error and continues.
 
-The full guide is in the [repository README](https://github.com/goodniceweb/spectrail#readme).
+Guide: [tryspectrail.com/modules/designs](https://tryspectrail.com/modules/designs). All options and the plugin API are in the
+[repository README](https://github.com/goodniceweb/spectrail#readme).

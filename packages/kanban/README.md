@@ -13,4 +13,5 @@ Install the `/opsx:idea` command into the project:
 npx spectrail install-idea-command
 ```
 
-The full guide is in the [repository README](https://github.com/goodniceweb/spectrail#readme).
+Guide: [tryspectrail.com/modules/progress-board](https://tryspectrail.com/modules/progress-board). All options and the plugin API are in the
+[repository README](https://github.com/goodniceweb/spectrail#readme).
