@@ -6,10 +6,13 @@
 files. Spectrail makes these files useful: a website on your computer to read them, and
 instructions for your AI to write them well. It comes in modules. You add only what you need.
 
+It works for greenfield projects (a new product, even an empty folder) and for brownfield
+projects (a product that has code already). The setup and the commands are the same.
+
 ## What you need
 
 - [Node](https://nodejs.org/) 22.20 or newer. Run `node -v` to see your version.
-- A project. An empty folder is fine.
+- A project, new or old. An empty folder is fine.
 - An AI coding tool, for example Claude Code.
 - A [pen.dev](https://pen.dev) account, only if you want designs.
 
@@ -85,13 +88,36 @@ requirements. Tell your AI:
 Draft our first specs with Spectrail
 ```
 
-The AI reads what your project has, for example its README and tests. Then it lists the
-areas of your product and asks which one to start with. It writes the specs of that one
-area. In an empty project, it asks what the product should do, and offers to start a
-first change.
+The AI looks at your project and sees by itself which of these two it is.
 
-Review the result. The AI can be wrong, and it does not commit. Where it is not sure,
-it writes the point under `## Open Questions`.
+### Brownfield: you have code already
+
+The AI reads what your project has, for example its README and tests. Then it lists the
+areas of your product and asks which one to start with. It writes one spec and asks you if
+it is right, before it writes the others of that area. The specs say what your product does
+today.
+
+You do not have to do the whole product at once. The AI keeps a list of the areas in
+`openspec/areas.md`: which ones have specs, and what is left. To go on, today or next month,
+tell your AI:
+
+```
+Continue our specs with Spectrail
+```
+
+### Greenfield: you start something new
+
+There is nothing to describe yet. So the AI asks who the product is for and what it must do
+first. If you have notes, documents, or designs, it reads those before it asks. Then it
+suggests one small first change, and writes the plan if you agree. It does not build it yet.
+
+Your **Specs** pages stay empty until you build and archive that change. Its requirements
+then become your first specs. [Your first change](#your-first-change) shows the steps.
+
+### Then review it
+
+The AI can be wrong, and it does not commit. Where it is not sure, it writes the point
+under `## Open Questions`.
 
 ## Look at it
 
@@ -149,6 +175,12 @@ It works like `init`, for one module. The names are:
 
 If you changed `spectrail.config.mjs` so much that it is not safe to edit, `add` leaves it
 as it is and prints the lines to paste.
+
+## Get newer instructions for your AI
+
+`init` never overwrites a file that is there. To get the skill files of a newer Spectrail,
+update the package, delete the skill folder, for example `.agents/skills/spectrail-first-specs/`,
+and run `npx spectrail init` again. If you edited the files, save your version first.
 
 ## Get a pen.dev key
 

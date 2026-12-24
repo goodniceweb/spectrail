@@ -49,6 +49,9 @@ missing, and you pick only the parts you want:
 | What is my AI working on, and what is done? | [Progress board](/modules/progress-board) |
 | Why do we have three words for the same thing? | [Shared vocabulary](/modules/shared-vocabulary) |
 
+It fits greenfield and brownfield projects. In a new product, you start with a change. In a
+product that has code already, your AI first writes down what it does today, one area at a time.
+
 You do not need to set up OpenSpec first. `npx spectrail init` does it for you if your project
 does not have it.
 

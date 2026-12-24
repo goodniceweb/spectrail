@@ -4,7 +4,12 @@
 
 Spectrail adds optional modules to [OpenSpec](https://github.com/Fission-AI/OpenSpec), a way to
 write down what your product should do before your AI builds it: readable specs, designs next to
-specs, a progress board, and a shared vocabulary. In your project folder, run:
+specs, a progress board, and a shared vocabulary.
+
+It works for greenfield projects (a new product, even an empty folder) and for brownfield
+projects (a product that has code already).
+
+In your project folder, run:
 
 ```sh
 npx spectrail init

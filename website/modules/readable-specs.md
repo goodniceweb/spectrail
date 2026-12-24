@@ -30,7 +30,8 @@ New project? Use `npx spectrail init` and choose **Readable specs**.
 1. Run `npx spectrail dev`.
 2. Open http://localhost:5174 and choose **Specs**.
 
-No specs yet? Tell your AI: "Draft our first specs with Spectrail".
+No specs yet? Tell your AI: "Draft our first specs with Spectrail". It works in a
+[greenfield or a brownfield project](/quick-start#let-your-ai-write-the-first-specs).
 
 ## Settings
 
