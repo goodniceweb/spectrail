@@ -187,7 +187,9 @@ test('a .claude/skills entry of the user stays; a folder with the same files is 
   assert.ok(text.includes('.claude/skills/spectrail-idea'), text);
   const link = join(root, '.claude/skills/spectrail-first-specs');
   rmSync(link);
-  write(root, { '.claude/skills/spectrail-first-specs/SKILL.md': read(root, '.agents/skills/spectrail-first-specs/SKILL.md') });
+  const files = ['SKILL.md', 'existing-product.md', 'new-product.md'];
+  write(root, Object.fromEntries(files.map((f) => (
+    [`.claude/skills/spectrail-first-specs/${f}`, read(root, `.agents/skills/spectrail-first-specs/${f}`)]))));
   assert.doesNotMatch((await run(t, root, ['--modules', 'reader', ...YES])).text, /stay as they are/);
 });
 
@@ -196,8 +198,10 @@ test('no links on this system: Claude Code gets a copy', async (t) => {
   const plan = planSetup(await look(t, root), { modules: ['reader'], tool: 'claude' });
   const symlink = () => { throw Object.assign(new Error('EPERM'), { code: 'EPERM' }); };
   await applySetup(await look(t, root), plan, { exec: fakeExec().exec, log: () => {}, symlink });
-  const path = 'skills/spectrail-first-specs/SKILL.md';
-  assert.equal(read(root, `.claude/${path}`), read(root, `.agents/${path}`));
+  for (const file of ['SKILL.md', 'existing-product.md', 'new-product.md']) {
+    const path = `skills/spectrail-first-specs/${file}`;
+    assert.equal(read(root, `.claude/${path}`), read(root, `.agents/${path}`));
+  }
 });
 
 test('OpenSpec 1 with Claude Code: /opsx:idea; a changed file is kept', async (t) => {

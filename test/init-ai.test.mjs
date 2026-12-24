@@ -108,7 +108,9 @@ test('no {{ is left after the vars', () => {
     for (const t of texts) assert.doesNotMatch(fill(t, ai.vars), /\{\{/);
   }
   // No plugin gives vars for this skill.
-  assert.doesNotMatch(skillText('spectrail-first-specs'), /\{\{/);
+  for (const f of readdirSync(skillDir('spectrail-first-specs'))) {
+    assert.doesNotMatch(readFileSync(join(skillDir('spectrail-first-specs'), f), 'utf8'), /\{\{/);
+  }
 });
 
 test('the steps of spectrail-idea are the steps of commands/idea.md', () => {
@@ -119,8 +121,15 @@ test('the steps of spectrail-idea are the steps of commands/idea.md', () => {
   assert.doesNotMatch(skillText('spectrail-idea'), /\$ARGUMENTS/);
 });
 
+test('spectrail-first-specs names each of its other files, and no file that is missing', () => {
+  const files = readdirSync(skillDir('spectrail-first-specs')).filter((f) => f !== 'SKILL.md').sort();
+  assert.deepEqual(files, ['existing-product.md', 'new-product.md']);
+  const named = [...skillText('spectrail-first-specs').matchAll(/Read `([\w-]+\.md)` in the folder of this skill/g)].map((m) => m[1]);
+  assert.deepEqual(named.sort(), files);
+});
+
 test('the example spec of spectrail-first-specs has the form that the parser reads', () => {
-  const [example] = fenced(skillText('spectrail-first-specs'), 'markdown');
+  const [example] = fenced(readFileSync(join(skillDir('spectrail-first-specs'), 'existing-product.md'), 'utf8'), 'markdown');
   const spec = parseSpec(example);
   assert.ok(spec.purpose.length >= 50, 'openspec validate --strict wants 50 characters');
   assert.ok(spec.requirements.length >= 1);
@@ -160,6 +169,8 @@ test('npm pack puts each skill in its package', { timeout: 120_000 }, async () =
   await Promise.all(Object.entries(SKILLS).map(async ([name, pkg]) => {
     const { stdout } = await run('npm', ['pack', '--dry-run', '--json'], { cwd: join(ROOT, 'packages', pkg) });
     const files = JSON.parse(stdout)[0].files.map((f) => f.path);
-    assert.ok(files.includes(`skills/${name}/SKILL.md`), `${pkg}: ${files.join(', ')}`);
+    for (const f of readdirSync(skillDir(name))) {
+      assert.ok(files.includes(`skills/${name}/${f}`), `${pkg}: ${files.join(', ')}`);
+    }
   }));
 });
