@@ -3,6 +3,9 @@
 Spectrail adds optional modules to OpenSpec, a way to write down what your
 product should do before your AI builds it.
 
+It works for greenfield projects (a new product, even an empty folder) and for brownfield
+projects (a product that has code already).
+
 - **Readable specs.** Browse your specs as a website instead of opening Markdown files one
   by one. Every requirement gets its own link you can share.
 - **Designs next to specs.** Draw screens in pen.dev, a design tool your AI can use too. Each

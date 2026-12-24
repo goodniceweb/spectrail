@@ -4,7 +4,7 @@ import { defineConfig } from 'vitepress';
 
 const SITE = 'https://tryspectrail.com';
 const DESCRIPTION = 'Spectrail adds optional modules to OpenSpec: readable specs, designs next to specs, '
-  + 'a progress board, and a shared vocabulary. Pick only what you need.';
+  + 'a progress board, and a shared vocabulary. For greenfield and brownfield projects.';
 
 const modules = [
   { text: 'Readable specs', link: '/modules/readable-specs' },

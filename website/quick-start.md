@@ -1,6 +1,6 @@
 ---
 title: Quick start
-description: From an empty folder to your first specs, dashboard, and change with Spectrail and OpenSpec.
+description: Set up Spectrail and OpenSpec in a greenfield or brownfield project, and get your first specs, dashboard, and change.
 ---
 
 <!--@include: ../docs/quick-start.md-->
