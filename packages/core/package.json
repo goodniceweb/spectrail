@@ -1,6 +1,6 @@
 {
   "name": "@spectrail/core",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "A local web dashboard for an OpenSpec repo, with a plugin API.",
   "keywords": [
     "openspec",
