@@ -2,3 +2,5 @@ node_modules/
 .spectrail/
 .example-build/
 examples/basic/.spectrail/
+website/.vitepress/cache/
+website/.vitepress/dist/
