@@ -21,7 +21,8 @@ projects (a product that has code already).
 npx spectrail init
 ```
 
-New here? Follow the [quick start](docs/quick-start.md).
+Website and guides: [tryspectrail.com](https://tryspectrail.com). New here? Follow the
+[quick start](https://tryspectrail.com/quick-start).
 
 ## Packages
 
