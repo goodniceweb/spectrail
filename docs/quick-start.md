@@ -8,7 +8,7 @@ instructions for your AI to write them well. It comes in modules. You add only w
 
 ## What you need
 
-- [Node](https://nodejs.org/) 22.20 or newer.
+- [Node](https://nodejs.org/) 22.20 or newer. Run `node -v` to see your version.
 - A project. An empty folder is fine.
 - An AI coding tool, for example Claude Code.
 - A [pen.dev](https://pen.dev) account, only if you want designs.

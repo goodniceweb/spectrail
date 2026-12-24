@@ -6,7 +6,7 @@ import vue from 'eslint-plugin-vue';
 import globals from 'globals';
 
 export default [
-  { ignores: ['**/node_modules/**', '**/.spectrail/**', '.example-build/**'] },
+  { ignores: ['**/node_modules/**', '**/.spectrail/**', '.example-build/**', 'website/.vitepress/{cache,dist}/**'] },
   js.configs.recommended,
   ...vue.configs['flat/essential'],
   {
@@ -19,8 +19,8 @@ export default [
     },
   },
   {
-    // Browser code of the plugins.
-    files: ['packages/*/src/client/**'],
+    // Browser code of the plugins and the website.
+    files: ['packages/*/src/client/**', 'website/.vitepress/theme/**'],
     languageOptions: { globals: { ...globals.browser } },
   },
 ];

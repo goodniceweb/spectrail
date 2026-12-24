@@ -1,0 +1,48 @@
+/* The colours of painted trail marks, on map green. */
+:root {
+  --site-ink: #17332b;
+  --site-moss: #e3eee5;
+  --vp-font-family-base: 'Overpass Variable', ui-sans-serif, system-ui, sans-serif;
+  --vp-font-family-mono: 'Overpass Mono Variable', ui-monospace, Menlo, monospace;
+  --vp-c-text-1: #17332b;
+  --vp-c-text-2: #4a6158;
+  --vp-c-brand-1: #1b57b0;
+  --vp-c-brand-2: #174a96;
+  --vp-c-brand-3: #1b57b0;
+  --vp-c-brand-soft: #1b57b01f;
+  --vp-c-bg-alt: #f1f6f2;
+  --vp-c-bg-soft: #f1f6f2;
+}
+.dark {
+  --site-ink: #dcebe1;
+  --site-moss: #1d3a31;
+  --vp-c-bg: #12261f;
+  --vp-c-bg-alt: #0e1f19;
+  --vp-c-bg-elv: #1a332a;
+  --vp-c-bg-soft: #1a332a;
+  --vp-c-divider: #33524699;
+  --vp-c-gutter: #0b1914;
+  --vp-c-text-1: #e6f1ea;
+  --vp-c-text-2: #a9c0b4;
+  --vp-c-brand-1: #8db8ff;
+  --vp-c-brand-2: #a9c9ff;
+  --vp-c-brand-3: #3f76cc;
+  --vp-c-brand-soft: #8db8ff29;
+}
+.trail-blue { --trail: #1b57b0; --trail-tick: #fff; }
+.trail-yellow { --trail: #f2b705; --trail-tick: #17332b; }
+.trail-green { --trail: #23803f; --trail-tick: #fff; }
+.trail-red { --trail: #d3322b; --trail-tick: #fff; }
+.dark .trail-blue { --trail: #4f8be8; }
+.dark .trail-green { --trail: #3fa862; }
+.dark .trail-red { --trail: #ef5a50; }
+
+.vp-doc h1 { font-weight: 820; letter-spacing: -.02em; }
+.vp-doc h2, .vp-doc h3 { font-weight: 750; }
+.vp-doc img { border: 2px solid var(--site-ink); border-radius: 8px; }
+
+/* Commands must show each letter as it is typed. */
+code, pre, .command { font-variant-ligatures: none !important; }
+
+/* The first page has no outline, so the small bar under the navigation has no use there. */
+.home-page .VPLocalNav { display: none; }

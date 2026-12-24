@@ -5,6 +5,9 @@
       "entry": [
         "examples/**/spectrail.config.mjs",
         "examples/*.config.mjs",
+        "website/sample/spectrail.config.mjs",
+        "website/.vitepress/config.mjs",
+        "website/.vitepress/theme/index.js",
         "test/**/*.test.mjs",
         "scripts/*.mjs"
       ],
